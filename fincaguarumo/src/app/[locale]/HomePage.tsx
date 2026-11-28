@@ -1,62 +1,40 @@
-"use client"
-import { Suspense } from "react"
 import dynamic from "next/dynamic"
 import { ArrowDown } from "lucide-react"
 import Link from "next/link"
-import Video from "../../components/Video"
+import { getTranslations } from "next-intl/server"
+import HeroVideo from "../../components/HeroVideo"
 import FadeInObserver from "../../components/FadeInObserver"
 import RichText from "../../components/RichText"
 import FeaturedContentLoader from "./FeaturedContentLoader"
 import LazyLoad from "../../components/LazyLoad"
-import Loading from "./(pages)/loading"
-import { useDialog } from "@/app/providers/DialogProvider"
+import HomeMap from "../../components/HomeMapLazy"
 import { HomeContent } from "../../types"
 import { ReviewsProvider } from "../providers/ReviewsProvider"
-import { useTranslations } from "next-intl"
 import { ReviewSummary } from "../../components/ReviewSummary"
 import { LocationReviews } from "../../components/LocationReviews"
 import Title from "../../components/Title"
 
-const HomeMap = dynamic(() => import("../../components/HomeMap"), {
-  ssr: false,
-  loading: () => null,
-})
-
 const VideoOpenZip = dynamic(() => import("../../components/VideoOpenZip"))
 
-const HomePage = ({
+const HomePage = async ({
   locale,
   content,
 }: {
   locale: string
   content: HomeContent
 }) => {
-  const { isBookingDialogOpen } = useDialog()
-  const b = useTranslations("reviews")
+  const b = await getTranslations("reviews")
 
   return (
     <>
       <VideoOpenZip>
         <div className="parallax-bg relative w-full h-screen">
           {content?.mediaUrl && (
-            <Suspense fallback={<Loading />}>
-              <Video
-                src={content?.mediaUrl?.url}
-                autoPlay={!isBookingDialogOpen}
-                loop
-                muted
-                playsInline
-                poster={`${content?.mediaPoster?.url}?auto=format`}
-                {...(content?.mediaPoster?.metadata?.lqip && {
-                  placeholder: "blur",
-                })}
-                {...(content?.mediaPoster?.metadata?.lqip && {
-                  blurDataURL: content?.mediaPoster?.metadata?.lqip,
-                })}
-                className="object-cover w-full h-full transition-opacity duration-1000"
-                critical
-              />
-            </Suspense>
+            <HeroVideo
+              src={content?.mediaUrl?.url}
+              poster={content?.mediaPoster?.url}
+              lqip={content?.mediaPoster?.metadata?.lqip}
+            />
           )}
           <div className="hero text-center text-zinc-50 drop-shadow-sharp">
             <h1 className="text-6xl leading-normal font-black opacity-0 transition-opacity animation-duration-500 animate-fade animation-delay-2500">

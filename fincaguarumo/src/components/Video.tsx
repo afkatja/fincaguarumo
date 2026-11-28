@@ -1,6 +1,6 @@
 "use client"
 import Image from "next/image"
-import React, { useEffect, useRef, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import ImageFallback from "./imageFallback"
 
 const playPauseVideo = (videoElement: HTMLVideoElement) => {
@@ -33,6 +33,7 @@ const Video = ({
   poster,
   blurDataURL,
   critical = false,
+  className,
   ...props
 }: {
   src: string
@@ -41,31 +42,33 @@ const Video = ({
   poster?: string
   blurDataURL?: string
   critical?: boolean
+  className?: string
   [prop: string]: any
 }) => {
   const ref = useRef<HTMLVideoElement>(null)
+  const wrapperRef = useRef<HTMLDivElement>(null)
   const [showVideo, setShowVideo] = useState(false)
   const [videoVisible, setVideoVisible] = useState(false)
-  const rIC = (cb: FrameRequestCallback) =>
-    "requestIdleCallback" in window
-      ? (window as any).requestIdleCallback(cb)
-      : setTimeout(cb, 200)
 
   useEffect(() => {
     if (critical) {
       setShowVideo(true)
       return
     }
-    let id: number | ReturnType<typeof setTimeout> = 0
-    id = rIC(() => setShowVideo(true))
-
-    return () => {
-      if (!window.cancelIdleCallback) {
-        clearTimeout(id)
-      } else {
-        cancelIdleCallback(id as number)
-      }
-    }
+    const el = wrapperRef.current
+    if (!el) return
+    let observer: IntersectionObserver | null = null
+    observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setShowVideo(true)
+          observer?.disconnect()
+        }
+      },
+      { rootMargin: "200px" },
+    )
+    observer.observe(el)
+    return () => observer?.disconnect()
   }, [critical])
 
   useEffect(() => {
@@ -80,7 +83,10 @@ const Video = ({
   }, [autoPlay, showVideo])
 
   return (
-    <>
+    <div
+      ref={wrapperRef}
+      className={`relative aspect-video overflow-hidden ${className}`}
+    >
       {poster ? (
         <Image
           src={poster}
@@ -91,8 +97,8 @@ const Video = ({
           className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-700 ${
             videoVisible ? "opacity-0" : "opacity-100"
           }`}
-          priority
-          fetchPriority="high"
+          priority={critical}
+          fetchPriority={critical ? "high" : "auto"}
           {...(blurDataURL && { placeholder: "blur" })}
           {...(blurDataURL && { blurDataURL })}
         />
@@ -105,18 +111,16 @@ const Video = ({
           src={src}
           autoPlay={autoPlay}
           loop={loop}
-          preload="auto"
+          preload={critical ? "metadata" : "none"}
           poster={poster}
           playsInline
-          onCanPlayThrough={() => {
-            // fade-in the video over the poster
-            setVideoVisible(true)
-          }}
-          className={`object-cover transition-opacity duration-700 ${videoVisible ? "opacity-100" : "opacity-0"} ${props.className}`}
+          onPlaying={() => setVideoVisible(true)}
+          onLoadedData={() => setVideoVisible(true)}
+          className={`object-cover transition-opacity duration-700 ${videoVisible ? "opacity-100" : "opacity-0"}`}
           {...props}
         />
       )}
-    </>
+    </div>
   )
 }
 
