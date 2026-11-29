@@ -116,7 +116,7 @@ const Video = ({
           playsInline
           onPlaying={() => setVideoVisible(true)}
           onLoadedData={() => setVideoVisible(true)}
-          className={`object-cover transition-opacity duration-700 ${videoVisible ? "opacity-100" : "opacity-0"}`}
+          className={`h-full object-cover transition-opacity duration-700 ${videoVisible ? "opacity-100" : "opacity-0"}`}
           {...props}
         />
       )}
