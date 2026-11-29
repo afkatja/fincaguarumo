@@ -1,7 +1,6 @@
 import dynamic from "next/dynamic"
 import { ArrowDown } from "lucide-react"
 import Link from "next/link"
-import { getTranslations } from "next-intl/server"
 import HeroVideo from "../../components/HeroVideo"
 import FadeInObserver from "../../components/FadeInObserver"
 import RichText from "../../components/RichText"
@@ -9,10 +8,9 @@ import FeaturedContentLoader from "./FeaturedContentLoader"
 import LazyLoad from "../../components/LazyLoad"
 import HomeMap from "../../components/HomeMapLazy"
 import { HomeContent } from "../../types"
-import { ReviewsProvider } from "../providers/ReviewsProvider"
 import { ReviewSummary } from "../../components/ReviewSummary"
 import { LocationReviews } from "../../components/LocationReviews"
-import Title from "../../components/Title"
+import { loadInitialReviews } from "../reviews/actions"
 
 const VideoOpenZip = dynamic(() => import("../../components/VideoOpenZip"))
 
@@ -23,7 +21,11 @@ const HomePage = async ({
   locale: string
   content: HomeContent
 }) => {
-  const b = await getTranslations("reviews")
+  const reviewsData = await loadInitialReviews({
+    locationId: process.env.NEXT_PUBLIC_GBP_LOCATION_ID,
+    pageSize: 4,
+  })
+  const reviews = reviewsData?.reviews || []
 
   return (
     <>
@@ -87,26 +89,14 @@ const HomePage = async ({
           </LazyLoad>
           {/* )} */}
           <div className="w-11/12 mx-auto">
-            <ReviewsProvider
-              locationId={process.env.NEXT_PUBLIC_GBP_LOCATION_ID}
-            >
-              <div className="max-w-240 mx-auto">
-                <Title
-                  Heading="h2"
-                  titleClassName="text-3xl font-bold text-guarumo-primary dark:text-zinc-50 mb-4"
-                  title={b("title")}
-                  icon={{
-                    iconClassName: "fill-guarumo-primary dark:fill-zinc-50",
-                  }}
-                />
-                <ReviewSummary />
-              </div>
-              <LocationReviews
-                initialCount={4}
-                showMoreLink={true}
-                mode="preview"
-              />
-            </ReviewsProvider>
+            <ReviewSummary reviews={reviews} />
+            <LocationReviews
+              reviews={reviews}
+              initialCount={4}
+              showMoreLink={true}
+              mode="preview"
+              hasMore={reviewsData.hasMore}
+            />
           </div>
 
           <FeaturedContentLoader locale={locale} />

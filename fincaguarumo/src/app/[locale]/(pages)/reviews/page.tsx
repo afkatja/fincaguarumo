@@ -1,6 +1,7 @@
 import { Metadata } from "next"
 import Layout from "../pagesLayout"
 import { getTranslations } from "next-intl/server"
+import { loadInitialReviews } from "@/app/reviews/actions"
 import ClientPage from "./ClientPage"
 import { getLocalizedUrl } from "@/lib/url"
 import { localeMap } from "@/lib/schema/lodgingBusiness"
@@ -92,9 +93,19 @@ const page = async ({ params }: { params: Promise<{ locale: string }> }) => {
   const { locale } = await params
   const t = await getTranslations("reviews")
 
+  const reviewsData = await loadInitialReviews({
+    locationId: process.env.NEXT_PUBLIC_GBP_LOCATION_ID,
+    pageSize: 8,
+  })
+
   return (
     <Layout locale={locale} pageName="Reviews" title={t("title")}>
-      <ClientPage />
+      <ClientPage
+        reviews={reviewsData.reviews}
+        hasMore={reviewsData.hasMore}
+        nextPageToken={reviewsData.nextPageToken}
+        locationId={process.env.NEXT_PUBLIC_GBP_LOCATION_ID}
+      />
       <script type="application/ld+json">
         {JSON.stringify(jsonLd).replace(/</g, "\\u003c")}
       </script>

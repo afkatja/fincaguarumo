@@ -69,15 +69,19 @@ export const portableTextComponents: Partial<PortableTextReactComponents> = {
     ),
   },
   types: {
-    image: ({ value }) => (
-      <Image
-        src={urlFor(value).url()}
-        alt={value.alt || ""}
-        width={1024}
-        height={700}
-        className="mt-0"
-      />
-    ),
+    image: ({ value }) => {
+      const src = urlFor(value).url()
+      if (!src) return null
+      return (
+        <Image
+          src={src}
+          alt={value.alt || ""}
+          width={1024}
+          height={700}
+          className="mt-0"
+        />
+      )
+    },
     imageWithMetadata: ({ value }) => (
       <ImageWithFallback
         src={urlFor(value).url()}

@@ -1,21 +1,26 @@
-"use client"
+import { getTranslations } from "next-intl/server"
+import { TReview } from "@/types"
 import Title from "./Title"
 import { ReviewSummary } from "./ReviewSummary"
-import { useTranslations } from "next-intl"
 
-export const GuestLikesSummary = () => {
-  const r = useTranslations("reviews")
+export default async function GuestLikesSummary({
+  reviews,
+}: {
+  reviews: TReview[]
+}) {
+  const t = await getTranslations("reviews")
 
   return (
     <div className="prose w-11/12 lg:prose-lg mx-auto py-5 mt-5">
       <div className="bg-gradient-dark rounded-lg shadow-sm p-6">
         <Title
-          title={r("whatGuestsLoveMost")}
+          title={t("whatGuestsLoveMost")}
           Heading="h2"
           titleClassName="text-3xl font-bold text-guarumo-primary dark:text-zinc-50 mt-5 mb-4"
           icon={{ iconClassName: "fill-guarumo-primary dark:fill-zinc-50" }}
         />
         <ReviewSummary
+          reviews={reviews}
           showRating={false}
           showDistribution={false}
           showRecentComments={false}
@@ -26,5 +31,3 @@ export const GuestLikesSummary = () => {
     </div>
   )
 }
-
-export default GuestLikesSummary

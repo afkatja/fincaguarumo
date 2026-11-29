@@ -1,20 +1,17 @@
 "use client"
-import React from "react"
-import { useReviews } from "../app/providers/ReviewsProvider"
 import Image from "next/image"
-import { TReview } from "../types"
-import useSWR from "swr"
-import { REVIEWS_QUERY } from "../sanity/lib/queries"
-import { clientSideFetch } from "../sanity/lib/clientSide"
-import { Badge } from "./ui/badge"
+import { useEffect, useState } from "react"
 import { useTranslations } from "next-intl"
+import { TReview } from "@/types"
+import { Badge } from "./ui/badge"
 import { starIcons } from "./Review"
 import { DynamicLucideIcon } from "./DynamicLucideIcon"
-import { normalizeRatingTo5Stars } from "../lib/ratingUtils"
-import { Button } from "./ui/button"
-import { ArrowDown } from "lucide-react"
+import { normalizeRatingTo5Stars } from "@/lib/ratingUtils"
+import { ReadMoreButton } from "./ReadMoreButton"
+import { getSiteOrigin } from "@/lib/utils"
 
 interface ReviewSummaryProps {
+  reviews?: TReview[]
   highlightFeatures?: Array<{
     title: string
     description?: string
@@ -29,7 +26,10 @@ interface ReviewSummaryProps {
   useAIProcessing?: boolean
 }
 
-const extractCommonThemes = (texts: string[], t: ReturnType<typeof useTranslations>): string[] => {
+const extractCommonThemes = (
+  texts: string[],
+  t: ReturnType<typeof useTranslations>,
+): string[] => {
   const themes = [
     {
       keywords: ["wildlife", "animals", "monkeys", "birds", "nature"],
@@ -75,7 +75,13 @@ const extractCommonThemes = (texts: string[], t: ReturnType<typeof useTranslatio
     .map(({ theme }) => theme)
 }
 
-export const ReviewSummary = ({
+interface ProcessedData {
+  processedAspects?: Array<{ aspect: string; mentionCount: number }>
+  summaryText?: string
+}
+
+export function ReviewSummary({
+  reviews = [],
   highlightFeatures,
   readMoreSection,
   showRating = true,
@@ -84,53 +90,47 @@ export const ReviewSummary = ({
   showRecentComments = true,
   showReadMore = true,
   useAIProcessing = false,
-}: ReviewSummaryProps) => {
+}: ReviewSummaryProps) {
   const t = useTranslations("reviews")
-  const { data: sanityReviews } = useSWR(REVIEWS_QUERY, clientSideFetch)
-  const { reviews: gbpReviews } = useReviews()
 
-  const stableAllReviews = React.useMemo(() => {
-    return [...(sanityReviews ?? []), ...(gbpReviews ?? [])] as TReview[]
-  }, [JSON.stringify(sanityReviews), JSON.stringify(gbpReviews)])
+  const stableAllReviews = [...reviews] as TReview[]
 
-  const reviewsForProcessing = React.useMemo(() => {
-    return stableAllReviews.map(review => ({
-      text: review?.text || review?.reviewText || "",
-      rating: review?.rating || 0,
-      date: review?.date || new Date(),
-      platform: review?.platform || "google",
-    }))
-  }, [stableAllReviews])
+  const reviewsForProcessing = stableAllReviews.map(review => ({
+    text: review?.text || review?.reviewText || "",
+    rating: review?.rating || 0,
+    date: review?.date || new Date(),
+    platform: review?.platform || "google",
+  }))
 
-  const { data: processedData } = useSWR(
-    useAIProcessing && reviewsForProcessing.length > 0
-      ? ["/api/process-reviews", JSON.stringify(reviewsForProcessing)]
-      : null,
-    async () => {
-      const response = await fetch("/api/process-reviews", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ reviews: reviewsForProcessing }),
+  const [processedData, setProcessedData] =
+    useState<ProcessedData | null>(null)
+
+  useEffect(() => {
+    if (!useAIProcessing || reviewsForProcessing.length === 0) return
+    fetch(`${getSiteOrigin()}/api/process-reviews`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ reviews: reviewsForProcessing }),
+    })
+      .then(async (response) => {
+        if (response.ok) {
+          const data = await response.json()
+          setProcessedData(data as ProcessedData)
+        }
       })
-      if (!response.ok) throw new Error("Failed to process reviews")
-      return response.json()
-    },
-  )
+  }, [useAIProcessing, reviewsForProcessing])
 
   const processedAspects = processedData?.processedAspects || []
   const summaryText = processedData?.summaryText || ""
 
-  const summaryStats = React.useMemo(() => {
-    if (!stableAllReviews.length) return null
+  const totalReviews = stableAllReviews.length
+  const validRatings = stableAllReviews.filter(review => {
+    const rating = review?.rating || 0
+    return rating > 0
+  })
 
-    const totalReviews = stableAllReviews.length
-    const validRatings = stableAllReviews.filter(review => {
-      const rating = review?.rating || 0
-      return rating > 0
-    })
-
-    if (!validRatings.length) return null
-
+  let summaryStats
+  if (validRatings.length) {
     const normalizedRatings = validRatings.map(review =>
       normalizeRatingTo5Stars(review?.rating || 0, review.platform || "google"),
     )
@@ -160,14 +160,14 @@ export const ReviewSummary = ({
       commonThemes = extractCommonThemes(reviewTexts, t)
     }
 
-    return {
+    summaryStats = {
       totalReviews,
       averageRating: roundedRating,
       ratingDistribution,
       commonThemes,
       recentReviews: stableAllReviews.slice(0, 3),
     }
-  }, [stableAllReviews, useAIProcessing])
+  }
 
   if (!summaryStats) return null
 
@@ -177,8 +177,8 @@ export const ReviewSummary = ({
         key={i}
         src={starIcons.filled}
         alt={"Filled star"}
-        width="17"
-        height="17"
+        width={17}
+        height={17}
         loading="lazy"
       />
     ))
@@ -283,15 +283,20 @@ export const ReviewSummary = ({
                   {useAIProcessing
                     ? processedAspects
                         .slice(0, 5)
-                        .map((aspect: { aspect: string; mentionCount: number }, index: number) => (
-                          <span
-                            key={`aspect-${index}`}
-                            className="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-guarumo-primary/10 text-guarumo-primary dark:bg-zinc-700 dark:text-zinc-300"
-                          >
-                            {aspect.aspect} ({Math.round(aspect.mentionCount)}{" "}
-                            mentions)
-                          </span>
-                        ))
+                        .map(
+                          (
+                            aspect: { aspect: string; mentionCount: number },
+                            index: number,
+                          ) => (
+                            <span
+                              key={`aspect-${index}`}
+                              className="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-guarumo-primary/10 text-guarumo-primary dark:bg-zinc-700 dark:text-zinc-300"
+                            >
+                              {aspect.aspect} ({Math.round(aspect.mentionCount)}{" "}
+                              mentions)
+                            </span>
+                          ),
+                        )
                     : summaryStats.commonThemes.map((theme, index) => (
                         <Badge
                           key={`theme-${index}`}
@@ -344,18 +349,7 @@ export const ReviewSummary = ({
       </div>
       {readMoreSection && showReadMore && (
         <div className="w-full flex justify-center">
-          <Button
-            variant="outline"
-            onClick={() =>
-              document
-                .getElementById(readMoreSection)
-                ?.scrollIntoView({ behavior: "smooth" })
-            }
-            className="group inline-flex max-w-3xl mt-6"
-          >
-            {t("readMoreReviews")}
-            <ArrowDown className="w-4 h-4 stroke-guarumo-primary dark:stroke-zinc-50" />
-          </Button>
+          <ReadMoreButton sectionId={readMoreSection} />
         </div>
       )}
     </div>

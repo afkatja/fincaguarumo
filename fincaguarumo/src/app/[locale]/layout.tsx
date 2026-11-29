@@ -76,6 +76,19 @@ export default async function Layout({
 
   return (
     <html lang={locale} data-scroll-behavior="smooth" suppressHydrationWarning>
+      <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `
+      try {
+        if (localStorage.getItem('videoPlayed') === 'true') {
+          document.documentElement.dataset.videoPlayed = 'true';
+        }
+      } catch {}
+    `,
+          }}
+        />
+      </head>
       <body
         className={cn(
           locale === "ru"
@@ -117,17 +130,6 @@ export default async function Layout({
           <Footer />
         </NextIntlClientProvider>
       </body>
-      <script
-        dangerouslySetInnerHTML={{
-          __html: `
-      try {
-        if (localStorage.getItem('videoPlayed') === 'true') {
-          document.documentElement.dataset.videoPlayed = 'true';
-        }
-      } catch {}
-    `,
-        }}
-      />
     </html>
   )
 }

@@ -28,6 +28,7 @@ export const ImageWithFallback = ({
   artDirection,
   ...rest
 }: ImageWithFallbackProps) => {
+  if (!src) return null
   // Only use blur placeholder if blurDataURL is provided
   const shouldUseBlur = blurDataURL !== undefined
   const hasAttribution =

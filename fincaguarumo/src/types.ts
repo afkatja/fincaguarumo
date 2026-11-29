@@ -184,6 +184,7 @@ interface ReviewAuthor {
 }
 
 export type TReview = {
+  id?: string
   authorAttribution?: {
     displayName: string
     photoURI: string

@@ -1,119 +1,65 @@
-"use client"
-import React, { useState, useMemo } from "react"
-import { useReviews } from "@/app/providers/ReviewsProvider"
-import Review from "./Review"
+import { getTranslations } from "next-intl/server"
 import { TReview } from "@/types"
+import Review from "./Review"
 import Title from "./Title"
-import useSWR from "swr"
-import { REVIEWS_QUERY } from "@/sanity/lib/queries"
-import { clientSideFetch } from "@/sanity/lib/clientSide"
-import { Button } from "@/components/ui/button"
-import Loading from "../app/[locale]/loading"
-import FadeInObserver from "./FadeInObserver"
-import { useTranslations } from "next-intl"
 import Link from "next/link"
 import Icon from "./Icon"
+import { LoadMoreReviewsButton } from "./LoadMoreReviewsButton"
 
 /** Display modes for the LocationReviews component */
 type LocationReviewsMode = "infinite" | "preview"
 
 /**
- * Displays reviews from GBP API and Sanity CMS with pagination support.
+ * Displays reviews from GBP API and Sanity CMS.
+ *
+ * Reviews are pre-fetched and combined server-side (see src/app/reviews/actions.ts)
+ * and passed in as the `reviews` prop, so this component renders on the server.
+ * Only the "Load more" pagination is a client island (LoadMoreReviewsButton).
  *
  * Supports two display modes:
- * - "infinite": Loads all reviews incrementally with "Load more" button (reviews page)
- * - "preview": Shows only initialCount reviews with "Read all reviews" link (home/accommodation pages)
+ * - "infinite": Shows all loaded reviews with a server-driven "Load more" island (reviews page)
+ * - "preview": Shows only initialCount reviews with a "Read all reviews" link (home/accommodation pages)
  *
- * Combines reviews from GBP API (Google Business Profile) and Sanity CMS,
- * sorted by date (newest first). Uses FadeInObserver for smooth scroll animations.
- *
+ * @param reviews - Pre-combined, date-sorted reviews (Sanity + GBP)
  * @param initialCount - Number of reviews to show initially (default: 8)
  * @param showMoreLink - Whether to show "Load more" or "Read all reviews" link (default: true)
  * @param mode - Display mode: "infinite" for pagination, "preview" for limited preview
- * @returns React element displaying reviews grid with pagination/preview controls
+ * @param hasMore - Whether more GBP pages are available
+ * @param nextPageToken - Pagination token for the next GBP page
+ * @param locationId - GBP location id (for load-more island)
+ * @param pageSize - Page size for load-more (default: 8)
  */
-export const LocationReviews = ({
+export async function LocationReviews({
+  reviews = [],
   initialCount = 8,
   showMoreLink = true,
   mode = "infinite",
+  hasMore = false,
+  nextPageToken,
+  locationId,
+  pageSize = 8,
 }: {
+  reviews?: TReview[]
   initialCount?: number
   showMoreLink?: boolean
   mode?: LocationReviewsMode
-}) => {
-  const t = useTranslations("reviews")
-  const {
-    reviews: gbpReviews,
-    loading,
-    error,
-    hasMore,
-    loadingMore,
-    loadMore,
-  } = useReviews()
-  const { data: sanityReviews } = useSWR(REVIEWS_QUERY, clientSideFetch)
-
-  // Combine all reviews once (Sanity + GBP), sorted by date newest first
-  const allReviews = useMemo(() => {
-    const combined = [...(sanityReviews ?? []), ...(gbpReviews ?? [])]
-    return combined.sort((a, b) => {
-      const dateA = a?.date || ""
-      const dateB = b?.date || ""
-      return dateB.localeCompare(dateA)
-    })
-  }, [JSON.stringify(sanityReviews), JSON.stringify(gbpReviews)])
-
+  hasMore?: boolean
+  nextPageToken?: string
+  locationId?: string
+  pageSize?: number
+}) {
+  const t = await getTranslations("reviews")
   const isPreviewMode = mode === "preview"
 
-  // Track displayed reviews - append more as they load
-  const [displayedCount, setDisplayedCount] = useState(initialCount)
-
-  // Determine if we've loaded all available reviews AND there are no more GBP pages to fetch
-  const isAllLoaded = displayedCount >= allReviews.length && !hasMore
-
-  // Load more - if more reviews available locally, just show them; otherwise fetch more GBP pages
-  /**
-   * Handles "Load more" button click.
-   *
-   * Behavior depends on mode:
-   * - In preview mode: never calls loadMore, just shows link to reviews page
-   * - In infinite mode:
-   *   1. If undisplayed reviews exist locally, increments displayedCount
-   *   2. Otherwise, calls loadMore() to fetch next GBP API page
-   *   3. After successful fetch, increments displayedCount to show new reviews
-   */
-  const handleLoadMore = async () => {
-    if (isAllLoaded) return
-
-    // If there are more reviews already loaded locally, just show them
-    if (displayedCount < allReviews.length) {
-      setDisplayedCount(prev =>
-        Math.min(prev + initialCount, allReviews.length),
-      )
-      return
-    }
-
-    // Otherwise, fetch more GBP pages (only in infinite mode)
-    if (!isPreviewMode && !loadingMore && hasMore) {
-      await loadMore()
-      // After fetching more GBP pages, increase displayed count to show the new reviews
-      setDisplayedCount(prev => prev + initialCount)
-    }
-  }
-
-  // Loading states
-  if (loading) return <Loading />
-  if (error) return <div className="py-5 text-destructive">Error: {error}</div>
-
   // In preview mode, only show initialCount; in infinite mode, show all loaded
-  const displayedReviews = allReviews.slice(
-    0,
-    isPreviewMode ? initialCount : displayedCount,
-  )
+  const displayedReviews = isPreviewMode
+    ? reviews.slice(0, initialCount)
+    : reviews
 
   // In preview mode, show link if there are more reviews than displayed
   const hasMoreToShow = isPreviewMode
-    ? allReviews.length > initialCount
-    : !isAllLoaded
+    ? reviews.length > initialCount
+    : !isPreviewMode && hasMore
 
   return (
     <div className="py-5 lg:px-40 mt-5">
@@ -125,17 +71,12 @@ export const LocationReviews = ({
       />
       {displayedReviews.length > 0 && (
         <div className="md:grid md:grid-cols-2 lg:grid-cols-4 gap-4">
-          {displayedReviews.map((review: TReview, index) => (
-            <FadeInObserver
-              key={`${review?.date || index}-${review?.author?.name || review?.authorAttribution?.displayName}-${index}`}
-              className="fade-in"
-            >
-              <Review review={review} />
-            </FadeInObserver>
+          {displayedReviews.map((review: TReview) => (
+            <Review key={review.id} review={review} />
           ))}
         </div>
       )}
-      {!isAllLoaded && showMoreLink && hasMoreToShow && isPreviewMode && (
+      {hasMoreToShow && showMoreLink && isPreviewMode && (
         <div className="w-full flex justify-center mt-8">
           <Link
             href="/reviews"
@@ -150,18 +91,13 @@ export const LocationReviews = ({
           </Link>
         </div>
       )}
-      {!isPreviewMode && !isAllLoaded && showMoreLink && hasMoreToShow && (
-        <div className="w-full flex justify-center mt-8">
-          <Button
-            variant="outline"
-            size="lg"
-            onClick={handleLoadMore}
-            disabled={loadingMore || isAllLoaded}
-            className="w-64"
-          >
-            {loadingMore ? <Loading /> : t("loadMoreReviews")}
-          </Button>
-        </div>
+      {!isPreviewMode && showMoreLink && hasMoreToShow && (
+        <LoadMoreReviewsButton
+          locationId={locationId}
+          initialPageToken={nextPageToken}
+          pageSize={pageSize}
+          hasMore={hasMore}
+        />
       )}
     </div>
   )
