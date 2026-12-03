@@ -1,16 +1,9 @@
 "use client"
 import React, { useEffect, useState, useRef } from "react"
-import { gsap } from "gsap"
-import { ScrollToPlugin } from "gsap/ScrollToPlugin"
 import { Button } from "./ui/button"
 import { ChevronDown, ChevronUp } from "lucide-react"
 import { useTranslations } from "next-intl"
 import { cn } from "../lib/utils"
-
-// Register the plugin
-if (typeof window !== "undefined") {
-  gsap.registerPlugin(ScrollToPlugin)
-}
 
 interface NavSection {
   id: string
@@ -26,7 +19,6 @@ const InPageNavigation: React.FC<InPageNavigationProps> = ({ sections }) => {
   const [activeSection, setActiveSection] = useState<string>("")
   const [isVisible, setIsVisible] = useState(false)
   const [isExpanded, setIsExpanded] = useState(false)
-  const [isSupported, setIsSupported] = useState(false)
   const navRef = useRef<HTMLDivElement>(null)
   const isVisibleRef = useRef(isVisible)
   const activeSectionRef = useRef(activeSection)
@@ -46,28 +38,6 @@ const InPageNavigation: React.FC<InPageNavigationProps> = ({ sections }) => {
   const secondarySections = sections.slice(3) // Details, FAQ, All Reviews
 
   useEffect(() => {
-    // Check if CSS scroll() function and CSS animations are supported
-    const checkSupport = () => {
-      try {
-        const testElement = document.createElement("div")
-        const hasScrollSupport =
-          "scrollBehavior" in document.documentElement.style &&
-          typeof CSS.supports === "function" &&
-          CSS.supports("scroll-behavior", "smooth")
-        const hasAnimationSupport =
-          "animation" in testElement.style &&
-          typeof CSS.supports === "function" &&
-          CSS.supports("animation", "slideIn 0.3s ease-out")
-        setIsSupported(hasScrollSupport && hasAnimationSupport)
-      } catch {
-        setIsSupported(false)
-      }
-    }
-
-    checkSupport()
-  }, [])
-
-  useEffect(() => {
     // Find section elements
     const sectionElements = sections.map(section => ({
       ...section,
@@ -82,25 +52,6 @@ const InPageNavigation: React.FC<InPageNavigationProps> = ({ sections }) => {
       const shouldShow = scrollY > 300
       if (shouldShow !== isVisibleRef.current) {
         setIsVisible(shouldShow)
-
-        if (navRef.current) {
-          if (isSupported) {
-            // Prefer CSS animations
-            if (shouldShow) {
-              navRef.current.style.animation = "slideIn 0.4s ease-out forwards"
-            } else {
-              navRef.current.style.animation = "slideOut 0.3s ease-in forwards"
-            }
-          } else {
-            // Fallback to GSAP
-            gsap.to(navRef.current, {
-              y: shouldShow ? 0 : 100,
-              opacity: shouldShow ? 1 : 0,
-              duration: shouldShow ? 0.4 : 0.3,
-              ease: shouldShow ? "power2.out" : "power2.in",
-            })
-          }
-        }
       }
 
       // Determine active section with better accuracy
@@ -151,52 +102,29 @@ const InPageNavigation: React.FC<InPageNavigationProps> = ({ sections }) => {
     }
 
     window.addEventListener("scroll", throttledHandleScroll, { passive: true })
-    handleScroll() // Initial check
+    handleScroll()
 
     return () => {
       window.removeEventListener("scroll", throttledHandleScroll)
-      // Clean up GSAP timeline only if it was used
-      if (!isSupported && navRef.current) {
-        gsap.killTweensOf(navRef.current)
-      }
     }
-  }, [sections, isSupported])
+  }, [sections])
 
   const scrollToSection = (sectionId: string) => {
     const element = document.getElementById(sectionId)
     if (!element) return
 
-    const headerHeight = 80 // Adjust based on your header height
+    const headerHeight = 80
     const elementPosition = element.getBoundingClientRect().top + window.scrollY
     const offsetPosition = elementPosition - headerHeight
 
-    if (!isSupported) {
-      // Fallback to GSAP
-      gsap.to(window, {
-        duration: 0.8,
-        scrollTo: {
-          y: element,
-          offsetY: headerHeight,
-          autoKill: false,
-        },
-        ease: "power2.inOut",
-        onComplete: () => {
-          // Collapse mobile menu after scrolling completes
-          setIsExpanded(false)
-        },
-      })
-    } else {
-      // Prefer native CSS scroll() function with manual offset calculation
-      window.scrollTo({
-        top: offsetPosition,
-        behavior: "smooth",
-      })
+    window.scrollTo({
+      top: offsetPosition,
+      behavior: "smooth",
+    })
 
-      // Collapse mobile menu after a short delay to allow scroll to complete
-      setTimeout(() => {
-        setIsExpanded(false)
-      }, 1000)
-    }
+    const collapse = () => setIsExpanded(false)
+    window.addEventListener("scrollend", collapse, { once: true })
+    setTimeout(collapse, 1000)
   }
 
   if (!sections.length) return null
@@ -205,11 +133,12 @@ const InPageNavigation: React.FC<InPageNavigationProps> = ({ sections }) => {
     <>
       <div
         ref={navRef}
-        className="fixed top-20 left-1/2 z-40 bg-zinc-50/95 dark:bg-zinc-900/95 backdrop-blur-sm border border-zinc-200 dark:border-zinc-700 rounded-lg shadow-lg px-2 py-2 opacity-0"
+        className="fixed top-20 left-1/2 z-40 bg-zinc-50/95 dark:bg-zinc-900/95 backdrop-blur-sm border border-zinc-200 dark:border-zinc-700 rounded-lg shadow-lg px-2 py-2"
         style={{
           pointerEvents: isVisible ? "auto" : "none",
-          ...(isSupported && isVisible && { opacity: 1 }),
-          ...(isSupported && !isVisible && { opacity: 0 }),
+          opacity: isVisible ? 1 : 0,
+          transform: isVisible ? "translateY(0)" : "translateY(20px)",
+          transition: "opacity 0.4s ease-out, transform 0.4s ease-out",
         }}
       >
         <nav className="flex items-center space-x-1">
