@@ -13,7 +13,7 @@ export { generateBlogMetadata as generateMetadata }
 export default async function Page({
   params,
 }: {
-  params: Promise<{ locale: string; slug: { current: string } }>
+  params: Promise<{ locale: string; slug: string }>
 }) {
   const { locale, slug } = await params
   const post = await sanityFetch<POST_QUERY_RESULT>({

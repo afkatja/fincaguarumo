@@ -1,8 +1,15 @@
 "use client"
 
 import { useTranslations } from "next-intl"
-import { useEffect, useState } from "react"
+import { useEffect, useState, useRef } from "react"
 import { Button } from "./ui/button"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogOverlay,
+  DialogTitle,
+} from "./ui/dialog"
 import { usePathname, useRouter } from "../navigation"
 
 type Props = {
@@ -14,6 +21,7 @@ export function RedirectNotice({ delaySeconds = 5 }: Props) {
   const [seconds, setSeconds] = useState(delaySeconds)
   const pathname = usePathname()
   const router = useRouter()
+  const englishButtonRef = useRef<HTMLButtonElement>(null)
 
   const t = useTranslations("blogNotice")
 
@@ -30,24 +38,24 @@ export function RedirectNotice({ delaySeconds = 5 }: Props) {
     return () => clearTimeout(id)
   }, [seconds])
 
+  useEffect(() => {
+    englishButtonRef.current?.focus()
+  }, [])
+
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="blog-notice-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-900/60 p-4"
-    >
-      <div className="max-w-md rounded-lg bg-zinc-50 p-6 text-center shadow-xl dark:bg-neutral-900">
-        <h2 id="blog-notice-title" className="mb-2 text-lg font-semibold">
+    <Dialog defaultOpen modal>
+      <DialogOverlay className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-900/60 p-4" />
+      <DialogContent className="max-w-md rounded-lg bg-zinc-50 p-6 text-center shadow-xl dark:bg-neutral-900">
+        <DialogTitle id="blog-notice-title" className="mb-2 text-lg font-semibold">
           {t("title")}
-        </h2>
-        <p className="mb-4 text-sm text-neutral-600 dark:text-neutral-300">
+        </DialogTitle>
+        <DialogDescription className="mb-4 text-sm text-neutral-600 dark:text-neutral-300">
           {t("body")}
-        </p>
-        <Button onClick={() => goToEnglish()} variant="secondary">
+        </DialogDescription>
+        <Button ref={englishButtonRef} onClick={() => goToEnglish()} variant="secondary">
           {t("button")}
         </Button>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   )
 }
