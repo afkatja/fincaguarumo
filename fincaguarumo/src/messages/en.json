@@ -246,5 +246,10 @@
     "distance": "Distance",
     "contactInfo": "Contact Information",
     "important": "Important"
+  },
+  "blogNotice": {
+    "title": "This content is not available in your language",
+    "body": "You will be redirected to English language content",
+    "button": "Read now in English"
   }
 }

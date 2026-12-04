@@ -13,14 +13,8 @@
     "blog": "Blog"
   },
   "hero": {},
-  "upcoming": {
-    "title": "Bevorstehende Retreats"
-  },
-  "about": {
-    "title": "Über uns",
-    "description": "Über Finca Guarumo",
-    "body": "blabla"
-  },
+  "upcoming": {},
+  "about": {},
   "contact": {
     "location": "Standort"
   },
@@ -82,7 +76,6 @@
     "tryAgain": "Erneut versuchen",
     "paymentSuccess": "Buchung erfolgreich",
     "paymentFailed": "Ihre Zahlung war nicht erfolgreich, bitte versuchen Sie es erneut.",
-    "paymentErrorMsg": "Etwas ist schiefgelaufen, bitte versuchen Sie es erneut.",
     "paymentProcessing": "Ihre Zahlung wird verarbeitet.",
     "processingPayment": "Ihre Zahlung wird verarbeitet...",
     "dearCustomer": "Sehr geehrte(r) {name}, {status}",
@@ -257,5 +250,10 @@
     "distance": "Entfernung",
     "contactInfo": "Kontaktdaten",
     "important": "Wichtig"
+  },
+  "blogNotice": {
+    "title": "Dieser Inhalt ist in Ihrer Sprache nicht verfügbar.",
+    "body": "Sie werden zu den englischsprachigen Inhalten weitergeleitet.",
+    "button": "Jetzt auf Englisch lesen"
   }
 }
