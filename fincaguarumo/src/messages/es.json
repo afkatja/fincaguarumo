@@ -2,7 +2,6 @@
   "header": {
     "tours": "Recorridos",
     "accommodations": "Alojamiento",
-    "activities": "Actividades",
     "salsa": "Salsa",
     "about": "Sobre nosotros",
     "contact": "Contacto",
@@ -13,22 +12,12 @@
     "youtube": "YouTube",
     "blog": "Blog"
   },
-  "hero": {
-    "title": "Descubre nuestros retiros",
-    "description": "Explora nuestra colección de retiros exclusivos, cada uno con una mezcla única de belleza natural, aventura y relajación."
-  },
-  "upcoming": {
-    "title": "Próximos retiros",
-    "description": "Echa un vistazo a nuestros próximos retiros y planifica tu próxima escapada."
-  },
+  "hero": {},
+  "upcoming": {},
   "about": {
-    "title": "Sobre nosotros",
-    "description1": "Acme Retreats es una empresa familiar que ha estado ofreciendo experiencias de retiro excepcionales durante más de 20 años. Nuestra misión es ayudar a nuestros huéspedes a reconectarse con la naturaleza, rejuvenecer su mente y cuerpo, y crear recuerdos duraderos.",
-    "description2": "Estamos apasionados por el turismo sostenible y nos esforzamos por minimizar nuestro impacto ambiental mientras ofrecemos alojamiento y actividades de clase mundial. Nuestro equipo de guías experimentados y profesionales de la hospitalidad se dedica a garantizar que cada huésped tenga una estancia inolvidable."
+    "title": "Acerca de Finca Guarumo"
   },
   "contact": {
-    "title": "Contáctanos",
-    "description": "¿Tienes alguna pregunta o quieres saber más sobre nuestros retiros? Ponte en contacto con nosotros.",
     "location": "Nuestra ubicación"
   },
   "cards": {
@@ -88,7 +77,7 @@
     "tryAgain": "Intentar de nuevo",
     "paymentSuccess": "Reserva exitosa",
     "paymentFailed": "Tu pago no fue exitoso, por favor inténtalo de nuevo.",
-    "paymentErrorMsg": "Algo salió mal, por favor inténtalo de nuevo.",
+    "paymentErrorMsg": "Hubo un error al procesar el pago. Por favor inténtalo de nuevo.",
     "paymentProcessing": "Tu pago está siendo procesado.",
     "processingPayment": "Procesando tu pago...",
     "dearCustomer": "Estimado {name}, {status}",
@@ -263,5 +252,10 @@
     "distance": "Distancia",
     "contactInfo": "Información del contacto",
     "important": "Importante"
+  },
+  "blogNotice": {
+    "title": "Este contenido no está disponible en tu idioma",
+    "body": "Se te redirigirá a contenido en inglés",
+    "button": "Leer ahora en inglés"
   }
 }
