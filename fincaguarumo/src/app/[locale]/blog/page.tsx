@@ -6,6 +6,7 @@ import PagesLayout from "../(pages)/pagesLayout"
 import { SanityDocument } from "next-sanity"
 import { Metadata } from "next"
 import { getLocalizedUrl } from "@/lib/url"
+import BlogLayout from "./BlogLayout"
 
 // Generate metadata for the blog page
 export async function generateMetadata({
@@ -75,7 +76,11 @@ export async function generateMetadata({
   }
 }
 
-export default async function Page({ params }: { params: Promise<{ locale: string }> }) {
+export default async function Page({
+  params,
+}: {
+  params: Promise<{ locale: string }>
+}) {
   const { locale } = await params
   const pageContent = await sanityFetch<SanityDocument>({
     query: PAGE_QUERY,
@@ -104,7 +109,9 @@ export default async function Page({ params }: { params: Promise<{ locale: strin
       mainImage={pageContent?.mainImage}
       description={pageContent?.description}
     >
-      <Posts posts={postsOrdered} locale={locale} />
+      <BlogLayout locale={locale}>
+        <Posts posts={postsOrdered} locale={locale} />
+      </BlogLayout>
     </PagesLayout>
   )
 }
