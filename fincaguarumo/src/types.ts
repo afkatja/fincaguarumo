@@ -1,9 +1,6 @@
 import type { SanityImageSource } from "@sanity/asset-utils"
 import type { BlockContent, Home as HomeType } from "../sanity.types"
-import {
-  normalizeToNoon,
-  parsePropertyDate,
-} from "./lib/dateUtils"
+import { normalizeToNoon, parsePropertyDate } from "./lib/dateUtils"
 import type { PricingRule } from "./lib/pricingEngine"
 
 export const BOOKING_TYPE = {
@@ -136,31 +133,6 @@ export function deserializeBookingData(
       guests: Number(data.bookingDetails.guests),
     },
   } as BookingData
-}
-
-// LocalStorage utilities that handle date conversion
-export function saveBookingDataToLocalStorage(data: BookingData): void {
-  if (typeof window !== "undefined") {
-    const serialized = serializeBookingData(data)
-
-    localStorage.setItem("bookingData", JSON.stringify(serialized))
-  }
-}
-
-export function loadBookingDataFromLocalStorage(): BookingData | null {
-  if (typeof window !== "undefined") {
-    const storedData = localStorage.getItem("bookingData")
-    if (storedData) {
-      try {
-        const parsed: SerializedBookingData = JSON.parse(storedData)
-        return deserializeBookingData(parsed)
-      } catch {
-        // ignore corrupted data
-        return null
-      }
-    }
-  }
-  return null
 }
 
 export type HomeContent = {
