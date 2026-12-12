@@ -311,7 +311,17 @@ export const TOUR_QUERY = groq`
   duration,
   body[]{
     ...,
-    ${imageWithMetadata}
+    ${imageWithMetadata},
+    markDefs[] {
+      ...,
+      _type == "internalLink" => {
+        ...,
+        "reference": {
+          "slug": reference->slug,
+          "_type": reference->_type
+        }
+      }
+    }
   },
     "translations": *[
       _type == "translation.metadata" && 
