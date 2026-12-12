@@ -14,9 +14,7 @@
   },
   "hero": {},
   "upcoming": {},
-  "about": {
-    "title": "Over Finca Guarumo"
-  },
+  "about": {},
   "contact": {
     "location": "Onze locatie"
   },
@@ -92,7 +90,8 @@
     "totalDisplayedVilla": "Totaal voor {nights} nachten",
     "totalDisplayedTour": "Totaal voor {gasten} {guestsLabel}",
     "reserveButton": "Boek nu Villa Bruno",
-    "selectDate": "Datum selecteren"
+    "selectDate": "Datum selecteren",
+    "paymentErrorMsg": "Uw reservering is niet gelukt. Probeer het later nog eens."
   },
   "page": {
     "moreFAQ": "Meer veelgestelde vragen",

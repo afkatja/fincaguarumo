@@ -14,9 +14,7 @@
   },
   "hero": {},
   "upcoming": {},
-  "about": {
-    "title": "О вилле Бруно"
-  },
+  "about": {},
   "contact": {
     "location": "Где мы находимся"
   },
@@ -92,7 +90,8 @@
     "totalVat": "ВТА х {гости} {гостиЛейбл} х {ночи}",
     "totalWithVat": "Цена (включая НДС) х {гости} {гостиЛейбл} х {ночи}",
     "totalDisplayedVilla": "Всего за {nights} ночей",
-    "totalDisplayedTour": "Всего для {гостей} {гостиLabel}"
+    "totalDisplayedTour": "Всего для {гостей} {гостиLabel}",
+    "paymentErrorMsg": "Ваше бронирование не удалось. Пожалуйста, попробуйте позже."
   },
   "page": {
     "moreFAQ": "Еще вопросы",
