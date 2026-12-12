@@ -1,92 +1,21 @@
 "use client"
-import React, { useMemo, useState } from "react"
+
+import { useMemo } from "react"
 import Image from "next/image"
 import { loadStripe } from "@stripe/stripe-js"
 import { CheckoutElementsProvider } from "@stripe/react-stripe-js/checkout"
 import CheckoutForm from "./CheckoutForm"
-import { useVillaBooking } from "../../../providers/VillaBookingProvider"
-import { useTourBooking } from "../../../providers/TourBookingProvider"
-import { BOOKING_TYPE, serializeBookingData } from "@/types"
 import Loading from "../loading"
-import { useBookingCore } from "../../../providers/BookingCoreProvider"
-import { useTranslations } from "next-intl"
 
 const publishableKey = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? ""
-if (!publishableKey)
-  console.warn(
-    "NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY is not set. Stripe functionality will not work.",
-  )
 
-const stripePromise = loadStripe(publishableKey, {
-  betas: ["custom_checkout_adaptive_pricing_2"],
-})
+const stripePromise = loadStripe(publishableKey)
 
-const Payment = ({ ...props }: { [prop: string]: any }) => {
-  // const [clientSecret, setClientSecret] = useState<string | null>(null)
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const { state } = useBookingCore()
-  const { detailedVillaData, isLoadingDetailed: villaLoading } =
-    useVillaBooking()
-  const { detailedTourData, isLoadingDetailed: tourLoading } = useTourBooking()
-  const t = useTranslations("booking")
-  // const clientSecret = useRef(null)
+interface PaymentProps {
+  clientSecret: string
+}
 
-  const promise = useMemo(async () => {
-    const contentData =
-      state.data.bookingType === BOOKING_TYPE.villa
-        ? detailedVillaData
-        : detailedTourData
-
-    if (!contentData) {
-      // Fallback to basic data if detailed data not available
-      console.warn("Detailed data not available, using basic booking data")
-      throw new Error("Booking data not available - please try again")
-    }
-
-    const completeBookingData = {
-      source: state.data.source,
-      customerDetails: state.data.customerDetails,
-      bookingDetails: {
-        type: state.data.bookingType!,
-        title: contentData.title,
-        description: contentData.description,
-        duration: "duration" in contentData ? contentData.duration : 0,
-        location: contentData.location || "",
-        body: "",
-        date: state.data.dates.date || new Date(),
-        checkIn: state.data.dates.checkIn,
-        checkOut: state.data.dates.checkOut,
-        guests: state.data.guests,
-        price: state.data.totalPrice,
-        basePrice: state.data.baseUnitPrice,
-        totalPrice: state.data.totalPrice,
-        currency: state.data.currency,
-        geo: contentData.geo || { lat: 0, lng: 0 },
-      },
-      pricingRules:
-        "pricingRules" in contentData ? contentData.pricingRules || [] : [],
-    }
-
-    const serializedData = serializeBookingData(completeBookingData)
-
-    const response = await fetch("/api/create-checkout-session", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        customerDetails: serializedData.customerDetails,
-        bookingDetails: {
-          ...serializedData.bookingDetails,
-          type: serializedData.bookingDetails.type,
-        },
-        pricingRules: serializedData.pricingRules,
-      }),
-    })
-
-    const { clientSecret: clientSecretData } = await response.json()
-    return clientSecretData
-  }, [])
-
+const Payment = ({ clientSecret }: PaymentProps) => {
   const appearance = {
     theme: "stripe" as const,
     variables: {
@@ -100,47 +29,25 @@ const Payment = ({ ...props }: { [prop: string]: any }) => {
     rules: {},
   }
 
-  const options = {
-    clientSecret: promise,
-    elementsOptions: { appearance },
-    // fetchClientSecret: async () => {
-    //   return clientSecret.current || ""
-    // },
-    adaptivePricing: { allowed: true },
-  }
+  const options = useMemo(
+    () => ({
+      clientSecret,
+      elementsOptions: { appearance },
+      adaptivePricing: { allowed: true },
+    }),
+    [clientSecret],
+  )
 
-  if (!stripePromise || loading)
+  if (!stripePromise)
     return (
       <div data-testid="booking-payment">
         <Loading className="absolute top-0" />
       </div>
     )
 
-  if (error)
-    return (
-      <div
-        data-testid="booking-payment"
-        className="flex flex-col items-center justify-center p-8"
-      >
-        <div className="text-red-600 text-center mb-4">{error}</div>
-        <button
-          onClick={() => {
-            setError(null)
-            // clientSecret.current = null
-          }}
-          className="px-4 py-2 bg-green-700 text-white rounded hover:bg-green-800 transition-colors"
-        >
-          {t("tryAgain")}
-        </button>
-      </div>
-    )
   return (
     <div data-testid="booking-payment">
-      <CheckoutElementsProvider
-        options={options}
-        stripe={stripePromise}
-        {...props}
-      >
+      <CheckoutElementsProvider options={options} stripe={stripePromise}>
         <CheckoutForm />
       </CheckoutElementsProvider>
       <Image
