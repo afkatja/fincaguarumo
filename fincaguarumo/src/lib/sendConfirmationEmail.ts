@@ -28,7 +28,7 @@ export async function sendConfirmationEmail({
   }
 
   // Use pricing engine for consistent calculations, fallback to 0 if missing data
-  const displayTotalPrice =
+  const rawTotalPrice =
     bookingDetails.totalPrice ||
     (bookingDetails.basePrice && bookingDetails.guests && pricingRules
       ? (() => {
@@ -48,9 +48,24 @@ export async function sendConfirmationEmail({
             bookingType: bookingDetails.type,
           })
 
-          return Math.round(result.total)
+          return Math.round(result.total * 100) / 100
         })()
       : 0)
+
+  const currency = bookingDetails.currency || "USD"
+  const displayTotalPrice = new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency,
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(rawTotalPrice)
+
+  // Format phone number with Costa Rica country code if not already present
+  const phoneNumber =
+    customerDetails.phoneNumber &&
+    !customerDetails.phoneNumber.startsWith("+")
+      ? `+506 ${customerDetails.phoneNumber}`
+      : customerDetails.phoneNumber
 
   try {
     const getBookingType = () => {
@@ -61,7 +76,7 @@ export async function sendConfirmationEmail({
       const commonDetails = `
         <li>Date: ${safeFormatForEmail(bookingDetails.date)}</li>
         <li>Number of Guests: ${bookingDetails.guests}</li>
-        <li>Total Amount: $${displayTotalPrice}</li>      `
+        <li>Total Amount: ${displayTotalPrice}</li>      `
 
       if (bookingDetails.type === BOOKING_TYPE.villa) {
         return `
@@ -102,7 +117,7 @@ export async function sendConfirmationEmail({
             }
             - Date: ${safeFormatForEmail(bookingDetails.date)}
             - Number of Guests: ${bookingDetails.guests}
-            - Total Amount: $${displayTotalPrice}
+            - Total Amount: ${displayTotalPrice}
 
             We look forward to welcoming you!
 
@@ -133,7 +148,7 @@ export async function sendConfirmationEmail({
             Customer Details:
             - Name: ${customerDetails.name}
             - Email: ${customerDetails.email}
-            - Phone: ${customerDetails.phoneNumber}
+            - Phone: ${phoneNumber}
 
             Booking Details:
             ${
@@ -145,14 +160,14 @@ export async function sendConfirmationEmail({
               - Date: ${safeFormatForEmail(bookingDetails.date)}`
             }
               - Number of Guests: ${bookingDetails.guests}
-              - Total Amount: $${displayTotalPrice}`,
+              - Total Amount: ${displayTotalPrice}`,
       html: `
               <h1>New ${getBookingType()} Booking Received</h1>
               <h2>Customer Details:</h2>
               <ul>
                 <li>Name: ${customerDetails.name}</li>
                 <li>Email: ${customerDetails.email}</li>
-                <li>Phone: ${customerDetails.phoneNumber}</li>
+                <li>Phone: ${phoneNumber}</li>
               </ul>
               <h2>Booking Details:</h2>
               <ul>
@@ -183,7 +198,7 @@ export async function sendConfirmationEmail({
             account_logo: "https://fincaguarumo.com/logo.jpg",
             account_logo_single: "https://fincaguarumo.com/logo-single.png",
             name: customerDetails.name,
-            total_price: `$${displayTotalPrice}`,
+            total_price: `${displayTotalPrice}`,
             guests_number: bookingDetails.guests,
             support_email: process.env.CONTACT_EMAIL!,
             ...(bookingDetails.type === BOOKING_TYPE.villa
@@ -232,7 +247,7 @@ export async function sendConfirmationEmail({
       ])
     } catch (error: any) {
       console.error("Detailed MAILERSEND Error:", {
-        error: error.message,
+        error,
       })
       throw error
     }
@@ -240,7 +255,7 @@ export async function sendConfirmationEmail({
     return { success: true }
   } catch (error: any) {
     console.error("MAILERSEND Error:", error, {
-      error: error.message,
+      error,
     })
     return {
       success: false,

@@ -1,16 +1,8 @@
 import { NextRequest, NextResponse } from "next/server"
 import Stripe from "stripe"
-import {
-  sendBookingConfirmationEmail,
-  saveBookingToSanity,
-  saveBookingToSupabase,
-  notifyPartialFailure,
-  extractBookingDetails,
-  type CustomerDetails,
-} from "./bookingHandlers"
+import { extractBookingDetails, type CustomerDetails } from "./bookingHandlers"
+import { processCompletedBooking } from "./processBooking"
 import { sendErrorEmail } from "@/lib/sendErrorEmail"
-import { executeWithIndividualRetries } from "@/lib/monitoring"
-import { RETRY_CONFIG } from "@/lib/monitoring/config"
 
 export const runtime = "nodejs"
 
@@ -34,15 +26,22 @@ export async function POST(request: NextRequest) {
     )
   }
   const stripeInstance = new Stripe(process.env.STRIPE_API_KEY)
+  console.log({ env: process.env.NODE_ENV })
 
   const endpointSecret =
     process.env.NODE_ENV === "development"
       ? process.env.STRIPE_WEBHOOK_SECRET_LOCAL
       : process.env.STRIPE_WEBHOOK_SECRET
 
-  const buffer = Buffer.from(await request.arrayBuffer())
-  // Only verify the event if you have an endpoint secret defined.
-  // Otherwise use the basic event deserialized with JSON.parse
+  console.log("WEBHOOK secret check:", {
+    nodeEnv: process.env.NODE_ENV,
+    usingLocalSecret: process.env.NODE_ENV === "development",
+    hasEndpointSecret: !!endpointSecret,
+  })
+
+  // Read the raw request body exactly as Stripe sent it.
+  // Must use request.text() — do not parse as JSON first.
+  const body = await request.text()
   if (!endpointSecret) {
     console.error("Stripe webhook secret is not set.")
     return NextResponse.json(
@@ -59,7 +58,7 @@ export async function POST(request: NextRequest) {
   let event: Stripe.Event
   try {
     event = stripeInstance.webhooks.constructEvent(
-      buffer,
+      body,
       signature,
       endpointSecret,
     )
@@ -88,18 +87,24 @@ export async function POST(request: NextRequest) {
         const bookingDetails = extractBookingDetails(metadata)
 
         // Validate dates before proceeding
-        const checkInValid =
-          bookingDetails.checkIn && !isNaN(bookingDetails.checkIn.getTime())
-        const checkOutValid =
-          bookingDetails.checkOut && !isNaN(bookingDetails.checkOut.getTime())
+        // Tours use a single `date`; villas require checkIn + checkOut
+        const isTour = bookingDetails.type === "tour"
+        const dateValid = isTour
+          ? bookingDetails.date && !isNaN(bookingDetails.date.getTime())
+          : bookingDetails.checkIn &&
+            !isNaN(bookingDetails.checkIn.getTime()) &&
+            bookingDetails.checkOut &&
+            !isNaN(bookingDetails.checkOut.getTime())
 
-        if (!checkInValid || !checkOutValid) {
+        if (!dateValid) {
           console.error("Invalid dates in booking details:", {
+            type: bookingDetails.type,
+            date: bookingDetails.date,
             checkIn: bookingDetails.checkIn,
             checkOut: bookingDetails.checkOut,
-            checkInValid,
-            checkOutValid,
+            dateValid,
             metadata: {
+              date: metadata?.date,
               checkIn: metadata?.checkIn,
               checkOut: metadata?.checkOut,
             },
@@ -107,7 +112,7 @@ export async function POST(request: NextRequest) {
           await sendErrorEmail({
             subject: "Invalid Dates in Booking Webhook",
             error: "Date parsing failed",
-            details: `Session ID: ${id}, Customer: ${customerDetails.email}, Invalid dates - Check-in: ${metadata?.checkIn}, Check-out: ${metadata?.checkOut}`,
+            details: `Session ID: ${id}, Customer: ${customerDetails.email}, Type: ${bookingDetails.type}, Invalid dates - Date: ${metadata?.date}, Check-in: ${metadata?.checkIn}, Check-out: ${metadata?.checkOut}`,
           })
           return NextResponse.json(
             { error: "Invalid booking dates" },
@@ -115,58 +120,12 @@ export async function POST(request: NextRequest) {
           )
         }
 
-        // Execute all operations with individual retry logic
-        const operations = [
-          {
-            name: "send-confirmation-email",
-            fn: () =>
-              sendBookingConfirmationEmail(customerDetails, bookingDetails),
-            config: RETRY_CONFIG.email,
-          },
-          {
-            name: "save-booking-to-sanity",
-            fn: () => saveBookingToSanity(customerDetails, bookingDetails, id),
-            config: RETRY_CONFIG.sanity,
-          },
-          {
-            name: "save-booking-to-supabase",
-            fn: () =>
-              saveBookingToSupabase(customerDetails, bookingDetails, id),
-            config: RETRY_CONFIG.supabase,
-          },
-        ]
-
-        const results = await executeWithIndividualRetries(operations)
-
-        // Log results and handle failures
-        const failedOperations: string[] = []
-        const successOperations: string[] = []
-
-        results.forEach(({ name, result }) => {
-          if (result.success) {
-            successOperations.push(name)
-            console.log(`✅ ${name} completed successfully`)
-          } else {
-            failedOperations.push(name)
-            console.error(
-              `❌ ${name} failed after ${result.attempts} attempts: ${result.error?.message}`,
-            )
-          }
-        })
-
-        // If any operations failed, send admin notification
-        if (failedOperations.length > 0) {
-          await notifyPartialFailure(
-            id,
+        const { successOperations, failedOperations } =
+          await processCompletedBooking({
+            sessionId: id,
             customerDetails,
             bookingDetails,
-            failedOperations.map((op: string) =>
-              op
-                .replace(/-/g, " ")
-                .replace(/\b\w/g, (l: string) => l.toUpperCase()),
-            ),
-          )
-        }
+          })
 
         console.log(
           `🎯 Webhook processing complete: ${successOperations.length} succeeded, ${failedOperations.length} failed`,
