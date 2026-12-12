@@ -12,10 +12,7 @@ if (!publishableKey) {
 }
 
 const stripePromise =
-  publishableKey &&
-  loadStripe(publishableKey, {
-    betas: ["custom_checkout_adaptive_pricing_2"],
-  })
+  publishableKey && loadStripe(publishableKey)
 
 const PaymentWrapper = ({ children }: { children: React.ReactNode }) => {
   if (!stripePromise) return children
