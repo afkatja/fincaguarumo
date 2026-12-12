@@ -188,6 +188,34 @@ export function convertRangesToCheckoutBlockedDates(
   return blockedDates
 }
 
+/**
+ * Fetches availability data from the server-side Supabase client.
+ * Returns blocked dates and checkout blocked dates arrays.
+ * This runs only on the server via the server component.
+ */
+export async function fetchAvailability(): Promise<{
+  blockedDates: (Date | string)[]
+  checkoutBlockedDates: (Date | string)[]
+}> {
+  try {
+    const ranges = await fetchUnavailableRanges()
+
+    const blockedDates = convertRangesToBlockedDates(ranges)
+    const checkoutBlockedDates = convertRangesToCheckoutBlockedDates(ranges)
+
+    return {
+      blockedDates: blockedDates as (Date | string)[],
+      checkoutBlockedDates: checkoutBlockedDates as (Date | string)[],
+    }
+  } catch (error) {
+    console.error("Error fetching availability:", error)
+    return {
+      blockedDates: [] as (Date | string)[],
+      checkoutBlockedDates: [] as (Date | string)[],
+    }
+  }
+}
+
 // Global sync cooldown to prevent multiple syncs across all endpoints
 const lastSyncTime = { timestamp: 0 }
 const SYNC_COOLDOWN = 5 * 60 * 1000 // 5 minutes in milliseconds

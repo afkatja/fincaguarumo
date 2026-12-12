@@ -2,6 +2,17 @@ import React, { useEffect, useState } from "react"
 import { useTranslations } from "next-intl"
 import DatePicker from "./DatePicker"
 
+interface BookingCalendarProps {
+  onSelectDate: (date: Date, type: string) => void
+  labels: { checkinDate: string; checkoutDate: string }
+  selectedDates: { checkIn?: Date; checkOut?: Date }
+  error?: string
+  onLoadingChange?: (loading: boolean) => void
+  onBlockedDatesChange?: (dates: (Date | string)[]) => void
+  blockedDates?: (Date | string)[]
+  checkoutBlockedDates?: (Date | string)[]
+}
+
 const BookingCalendar = ({
   onSelectDate,
   labels: { checkinDate, checkoutDate } = {
@@ -11,22 +22,19 @@ const BookingCalendar = ({
   selectedDates,
   error,
   onLoadingChange,
+  blockedDates,
+  checkoutBlockedDates,
   onBlockedDatesChange,
-}: {
-  onSelectDate: (date: Date, type: string) => void
-  labels: { checkinDate: string; checkoutDate: string }
-  selectedDates: { checkIn?: Date; checkOut?: Date }
-  error?: string
-  onLoadingChange?: (loading: boolean) => void
-  onBlockedDatesChange?: (blockedDates: (Date | string)[]) => void
-}) => {
+}: BookingCalendarProps) => {
   const t = useTranslations("booking")
   const [loading, setLoading] = useState(false)
   const [activePopover, setActivePopover] = useState<string | null>(null)
-  const [blockedDates, setBlockedDates] = useState<(Date | string)[]>([])
-  const [checkoutBlockedDates, setCheckoutBlockedDates] = useState<
+  const [localBlockedDates, setLocalBlockedDates] = useState<(Date | string)[]>(
+    blockedDates ?? [],
+  )
+  const [localCheckoutBlockedDates, setLocalCheckoutBlockedDates] = useState<
     (Date | string)[]
-  >([])
+  >(checkoutBlockedDates ?? [])
   const [fetchAttempted, setFetchAttempted] = useState(false)
 
   // Update parent component when loading state changes
@@ -39,12 +47,12 @@ const BookingCalendar = ({
   // Update parent component when blocked dates change
   useEffect(() => {
     if (onBlockedDatesChange) {
-      onBlockedDatesChange(blockedDates)
+      onBlockedDatesChange(localBlockedDates)
     }
-  }, [blockedDates, onBlockedDatesChange])
+  }, [localBlockedDates, onBlockedDatesChange])
 
   useEffect(() => {
-    if (blockedDates.length || fetchAttempted) return
+    if (localBlockedDates.length || fetchAttempted) return
     setLoading(true)
     setFetchAttempted(true)
 
@@ -55,26 +63,32 @@ const BookingCalendar = ({
 
         if (!data.ok) {
           console.error("Error fetching availability:", json.error)
-          setBlockedDates([])
+          setLocalBlockedDates([])
+          setLocalCheckoutBlockedDates([])
           setLoading(false)
           return
         }
 
         // json.blockedDates is for the check-in picker;
         // json.checkoutBlockedDates allows checkout on a check-in date.
-        setBlockedDates(json.blockedDates || [])
-        setCheckoutBlockedDates(json.checkoutBlockedDates || [])
+        setLocalBlockedDates(json.blockedDates || [])
+        setLocalCheckoutBlockedDates(json.checkoutBlockedDates || [])
       } catch (error) {
         console.error("Error fetching availability:", error)
-        setBlockedDates([])
-        setCheckoutBlockedDates([])
+        setLocalBlockedDates([])
+        setLocalCheckoutBlockedDates([])
       } finally {
         setLoading(false)
       }
     }
 
     fetchData()
-  }, [blockedDates, fetchAttempted])
+  }, [localBlockedDates, fetchAttempted])
+
+  // Use prop values if provided, otherwise use local state
+  const effectiveBlockedDates = blockedDates ?? localBlockedDates
+  const effectiveCheckoutBlockedDates =
+    checkoutBlockedDates ?? localCheckoutBlockedDates
 
   return (
     <div data-testid="booking-calendar">
@@ -92,7 +106,7 @@ const BookingCalendar = ({
           }}
           label={checkinDate}
           selectedDate={selectedDates.checkIn || undefined}
-          disabledDates={blockedDates}
+          disabledDates={effectiveBlockedDates}
           loading={loading}
           defaultMonth={selectedDates.checkIn || new Date()}
           triggerTestId="select-check-in"
@@ -109,7 +123,7 @@ const BookingCalendar = ({
               onSelectDate(date, "check-out")
               setActivePopover(null)
             }}
-            disabledDates={checkoutBlockedDates}
+            disabledDates={effectiveCheckoutBlockedDates}
             loading={loading}
             minDate={selectedDates.checkIn}
             defaultMonth={selectedDates.checkIn || new Date()}
@@ -122,3 +136,4 @@ const BookingCalendar = ({
 }
 
 export default BookingCalendar
+export type { BookingCalendarProps }
