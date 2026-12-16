@@ -308,18 +308,16 @@ export async function generateMetadata({
         name: "Finca Guarumo",
         url: "https://fincaguarumo.com",
         description:
-          "Sustainable eco-lodge in Costa Rica's Osa Peninsula offering off-grid luxury accommodation near Corcovado National Park",
+          "Sustainable villa in Costa Rica's Osa Peninsula offering off-grid luxury accommodation near Corcovado National Park",
         address: {
           "@type": "PostalAddress",
+          streetAddress: "Calle La Balsa, 6 km from Puerto Jiménez",
           addressLocality: "Puerto Jiménez",
           addressRegion: "Puntarenas",
+          postalCode: "60702",
           addressCountry: "CR",
         },
-        geo: {
-          "@type": "GeoCoordinates",
-          latitude: 8.496420632614996,
-          longitude: -83.3341457939961,
-        },
+        geo: staticGeo,
         sameAs: [
           "https://www.instagram.com/fincaguarumo.osa",
           "https://www.facebook.com/fincaguarumoosa",
@@ -327,19 +325,23 @@ export async function generateMetadata({
         ],
       },
       {
-        "@type": "LodgingBusiness",
+        "@type": "VacationRental",
         name: "Villa Bruno",
         identifier: "villa-bruno-finca-guarumo",
-        additionalType: ["VacationRental", "TouristDestination"],
         description:
           "Villa Bruno is a solar-powered eco-villa on Costa Rica's Osa Peninsula near Puerto Jiménez and Corcovado National Park, offering wildlife viewing, birdwatching tours, and sustainable luxury accommodation for up to 4 guests.",
         url: canonicalUrl,
+        ...(ogImageUrl ? { image: [ogImageUrl] } : {}),
         address: staticAddress,
         geo: staticGeo,
         knowsAbout: staticKnowsAbout,
-        occupancy: {
-          "@type": "QuantitativeValue",
-          maxValue: 4,
+        containsPlace: {
+          "@type": "Accommodation",
+          name: "Villa Bruno",
+          occupancy: {
+            "@type": "QuantitativeValue",
+            maxValue: 4,
+          },
         },
         amenityFeature: staticAmenities.map(a => ({
           "@type": "LocationFeatureSpecification",
@@ -347,6 +349,11 @@ export async function generateMetadata({
           value: a.value,
         })),
         sameAs: staticSameAs,
+        partOf: {
+          "@type": "Organization",
+          name: "Finca Guarumo",
+          url: "https://fincaguarumo.com",
+        },
         mainEntityOfPage: {
           "@type": "WebPage",
           "@id": canonicalUrl,
