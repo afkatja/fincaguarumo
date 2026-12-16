@@ -3,7 +3,6 @@ import type { BlockContent, Home as HomeType } from "../sanity.types"
 import {
   normalizeToNoon,
   parsePropertyDate,
-  toUTCISOString,
 } from "./lib/dateUtils"
 import type { PricingRule } from "./lib/pricingEngine"
 
@@ -104,12 +103,12 @@ export function serializeBookingData(data: BookingData): SerializedBookingData {
     ...data,
     bookingDetails: {
       ...data.bookingDetails,
-      date: toUTCISOString(normalizeToNoon(data.bookingDetails.date)),
+      date: normalizeToNoon(data.bookingDetails.date).toISOString(),
       checkIn: data.bookingDetails.checkIn
-        ? toUTCISOString(normalizeToNoon(data.bookingDetails.checkIn))
+        ? normalizeToNoon(data.bookingDetails.checkIn).toISOString()
         : null,
       checkOut: data.bookingDetails.checkOut
-        ? toUTCISOString(normalizeToNoon(data.bookingDetails.checkOut))
+        ? normalizeToNoon(data.bookingDetails.checkOut).toISOString()
         : null,
     },
   } as SerializedBookingData
@@ -242,4 +241,52 @@ export type IDialog = {
   total?: IField[]
   ok?: IField[]
   cancel?: IField[]
+}
+
+export interface ActivityBlock {
+  title: string
+  subtitle?: string
+  description?: string
+  slug: { current: string }
+  mainImage?: { url: string; alt?: string }
+  activities: Array<{
+    name: string
+    description?: string
+    season?: string
+    duration?: string
+    distanceFromVilla?: string
+    transportIncluded?: boolean
+    difficulty?: string
+    highlights?: string[]
+    icon?: string
+    isFeatured?: boolean
+    sortOrder?: number
+  }>
+}
+
+export interface WhyChooseData {
+  title: string
+  subtitle?: string
+  description?: string
+  slug: { current: string }
+  mainImage?: { url: string; alt?: string }
+  comparisonTable: Array<{
+    feature: string
+    villaBruno: string
+    largeEcoResorts?: string
+    corcovadoLodges?: string
+    traditionalHotels?: string
+    otherVacationRentals?: string
+    category?: string
+    sortOrder?: number
+    isHighlight?: boolean
+  }>
+  keyDifferentiators: Array<{
+    title: string
+    description: string
+    icon?: string
+    sortOrder?: number
+  }>
+  idealFor?: string[]
+  lessSuitableFor?: string[]
 }

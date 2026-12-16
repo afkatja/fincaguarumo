@@ -13,13 +13,9 @@
     "blog": "Blog"
   },
   "hero": {},
-  "upcoming": {
-    "title": "Bevorstehende Retreats"
-  },
+  "upcoming": {},
   "about": {
-    "title": "Über uns",
-    "description": "Über Finca Guarumo",
-    "body": "blabla"
+    "title": "Über Finca Guarumo"
   },
   "contact": {
     "location": "Standort"
@@ -82,7 +78,7 @@
     "tryAgain": "Erneut versuchen",
     "paymentSuccess": "Buchung erfolgreich",
     "paymentFailed": "Ihre Zahlung war nicht erfolgreich, bitte versuchen Sie es erneut.",
-    "paymentErrorMsg": "Etwas ist schiefgelaufen, bitte versuchen Sie es erneut.",
+    "paymentErrorMsg": "Fehler bei der Zahlungsabwicklung. Bitte versuchen Sie es erneut.",
     "paymentProcessing": "Ihre Zahlung wird verarbeitet.",
     "processingPayment": "Ihre Zahlung wird verarbeitet...",
     "dearCustomer": "Sehr geehrte(r) {name}, {status}",
@@ -115,7 +111,9 @@
       "stay": "Hallo! Ich bin hier, um Ihnen bei der Buchung von {propertyTitle} zu helfen. Was möchten Sie wissen?",
       "other": "Hallo! Wie kann ich Ihnen heute helfen?"
     },
-    "moreReviews": "Mehr Bewertungen"
+    "moreReviews": "Mehr Bewertungen",
+    "logistics": "Logistik",
+    "thingsToDo": "Dinge zu tun"
   },
   "map": {
     "location": "Standort"
@@ -192,5 +190,73 @@
     "readLess": "Lesen weniger",
     "loadMoreReviews": "Lade mehr Bewertungen",
     "readAllReviews": "Lesen Sie alle Bewertungen"
+  },
+  "villaBruno": {
+    "activities": {
+      "title": "Standort & Anfahrt",
+      "featured": "Im Fokus",
+      "transportIncluded": "Transport inbegriffen",
+      "readMore": "Weiterlesen",
+      "readLess": "Weniger anzeigen",
+      "landmark": "Sehenswürdigkeit",
+      "proTips": "Profi-Tipps",
+      "costEstimate": "Geschätzte Kosten",
+      "bookingRequired": "Voranmeldung erforderlich",
+      "stepByStep": "Schritt-für-Schritt-Anleitung",
+      "roadConditions": "Straßenverhältnisse",
+      "googleMaps": "Google Maps",
+      "appleMaps": "Apple Maps",
+      "waze": "Er kam",
+      "openInGoogleMaps": "In Google Maps öffnen",
+      "mapUnavailable": "Für die interaktive Karte ist die Konfiguration eines API-Schlüssels erforderlich",
+      "directionsTitle": "Anfahrtsbeschreibung",
+      "directionsIntro": "Die Villa Bruno liegt auf der Halbinsel Osa, 6 km von Puerto Jiménez entfernt. Wählen Sie Ihren Ausgangspunkt für eine detaillierte Wegbeschreibung.",
+      "localTransportTitle": "Nahverkehrsangebote",
+      "nearbyAttractionsTitle": "Sehenswürdigkeiten in der Umgebung",
+      "noDirections": "Anfahrtsbeschreibung nicht verfügbar",
+      "noTransport": "Es sind keine Nahverkehrsverbindungen aufgeführt",
+      "noAttractions": "Es sind keine Sehenswürdigkeiten in der Nähe aufgeführt",
+      "contactTitle": "Adresse und Kontaktdaten",
+      "mapTitle": "Wo wir sind",
+      "website": "Website"
+    },
+    "whyChoose": {
+      "keyDifferentiators": "Was uns unterscheidet",
+      "comparisonTable": "Wie wir vergleichen",
+      "feature": "Besonderheit",
+      "villaBruno": "Villa Bruno auf der Finca Guarumo",
+      "largeEcoResorts": "Große Öko-Resorts",
+      "corcovadoLodges": "Corcovado Lodges",
+      "traditionalHotels": "Traditionelle Hotels",
+      "otherVacationRentals": "Andere Ferienunterkünfte",
+      "keyDifferentiator": "★",
+      "idealFor": "Ideal für",
+      "lessSuitableFor": "Weniger geeignet für",
+      "sustainability": "Nachhaltigkeit",
+      "experience": "Erfahrung",
+      "comfort": "Komfort & Ausstattung",
+      "location": "Lage & Anfahrt",
+      "value": "Wert",
+      "readMore": "Weiterlesen",
+      "readLess": "Weniger anzeigen"
+    }
+  },
+  "logistics": {
+    "checkInTime": "Check-in-Zeit",
+    "checkOutTime": "Abreisezeit",
+    "earlyCheckIn": "Früher Check-in möglich",
+    "earlyCheckInFee": "Gebühr für vorzeitigen Check-in",
+    "lateCheckOut": "Später Check-out möglich",
+    "lateCheckOutFee": "Gebühr für verspäteten Check-out",
+    "instructions": "Anleitung",
+    "address": "Adresse",
+    "distance": "Entfernung",
+    "contactInfo": "Kontaktdaten",
+    "important": "Wichtig"
+  },
+  "blogNotice": {
+    "title": "Dieser Inhalt ist in Ihrer Sprache nicht verfügbar.",
+    "body": "Sie werden zu den englischsprachigen Inhalten weitergeleitet.",
+    "button": "Jetzt auf Englisch lesen"
   }
 }
