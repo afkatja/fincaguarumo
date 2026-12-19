@@ -3,35 +3,42 @@ import { Link } from "@/navigation"
 import RichText from "@/components/RichText"
 import Title from "@/components/Title"
 import Icon from "@/components/Icon"
-import { ReviewSummary } from "@/components/ReviewSummary"
-import { LocationReviews } from "@/components/LocationReviews"
-import { QuickInfoBar } from "@/components/QuickInfoBar"
-import { ContentPreview } from "@/components/ContentPreview"
 import { CollapsibleSection } from "@/components/CollapsibleSection"
 import InPageNavigation from "@/components/InPageNavigation"
 import FAQ from "@/components/FAQ"
 import ActivityBlocks from "./ActivityBlocks"
 import WhyChooseVillaBruno from "./WhyChooseVillaBruno"
 import Logistics from "./Logistics"
-import BookingFooter from "./BookingFooter"
+import { ContentPreview } from "@/components/ContentPreview"
+import { LocationReviews } from "@/components/LocationReviews"
 import { getLowestPrice } from "@/lib/pricingEngine"
+import { createCurrencyFormatter } from "@/lib/currency"
 import { TReview, ActivityBlock, WhyChooseData } from "@/types"
 import type { AccommodationContent } from "./page"
+import { QuickInfoBarIsland } from "./QuickInfoBarIsland"
+import { ReviewSummaryIsland } from "./ReviewSummaryIsland"
+import BookingFooterIsland from "./BookingFooterIsland"
 
-export default async function AccommodationClientPage({
+export default async function AccommodationPage({
   content,
   locale,
   activityBlocks,
   whyChoose,
   reviews,
+  blockedDates,
+  checkoutBlockedDates,
 }: {
   content: AccommodationContent
   locale: string
   activityBlocks?: ActivityBlock[]
   whyChoose?: WhyChooseData | null
   reviews?: TReview[]
+  blockedDates?: (Date | string)[]
+  checkoutBlockedDates?: (Date | string)[]
 }) {
   const t = await getTranslations("page")
+  const a = await getTranslations("accommodation")
+  const b = await getTranslations("booking")
   const r = await getTranslations("reviews")
 
   const navigationSections = [
@@ -49,6 +56,17 @@ export default async function AccommodationClientPage({
   const lowestPrice = content.pricingRules
     ? getLowestPrice(content.pricingRules)
     : 0
+  const currency = createCurrencyFormatter({
+    locale,
+    currency: "USD",
+    minimumFractionDigits: 0,
+  })
+
+  const priceFromString = b("priceFrom", {
+    price: currency(lowestPrice),
+    guests,
+    guestsLabel: b("person"),
+  })
 
   return (
     <>
@@ -60,7 +78,24 @@ export default async function AccommodationClientPage({
           defaultExpanded={true}
           className="bg-linear-to-r from-guarumo-primary/10 to-guarumo-accent/10 dark:bg-none"
         >
-          <QuickInfoBar content={content} price={lowestPrice} guests={guests} />
+          <QuickInfoBarIsland
+            content={content}
+            price={lowestPrice}
+            guests={guests}
+            tFrom={a("from")}
+            tPriceFromShort={b("priceFromShort", {
+              guests,
+              guestsLabel: b("person"),
+            })}
+            tCapacity={a("capacity")}
+            tGuests={a("guests")}
+            tType={a("type")}
+            tBed={a("bed")}
+            tBath={a("bath")}
+            tLocation={a("location")}
+            tCheckIn={a("checkIn")}
+            tCheckOut={a("checkOut")}
+          />
         </CollapsibleSection>
       </div>
 
@@ -74,10 +109,20 @@ export default async function AccommodationClientPage({
               iconClassName: "fill-guarumo-primary dark:fill-zinc-50",
             }}
           />
-          <ReviewSummary
+          <ReviewSummaryIsland
             reviews={reviews}
             highlightFeatures={content.highlightFeatures}
-            readMoreSection="reviews"
+            tWhatGuestsLoveMost={r("whatGuestsLoveMost")}
+            tWildlifeNature={r("wildlifeNature")}
+            tEcoFriendly={r("ecoFriendly")}
+            tPeacefulSetting={r("peacefulSetting")}
+            tBeautifulClean={r("beautifulClean")}
+            tGreatLocation={r("greatLocation")}
+            tExcellentService={r("excellentService")}
+            tComfortable={r("comfortable")}
+            tBasedOnReviews={count => r("basedOnReviews", { count })}
+            tRecentGuestComments={r("recentGuestComments")}
+            tGuest={r("guest")}
           />
         </CollapsibleSection>
       </div>
@@ -119,7 +164,9 @@ export default async function AccommodationClientPage({
             <ActivityBlocks blocks={activityBlocks} locale={locale} />
           )}
 
-          {whyChoose && <WhyChooseVillaBruno data={whyChoose} locale={locale} />}
+          {whyChoose && (
+            <WhyChooseVillaBruno data={whyChoose} locale={locale} />
+          )}
         </div>
       ) : null}
 
@@ -151,14 +198,19 @@ export default async function AccommodationClientPage({
       </div>
 
       <div id="reviews" className="w-11/12 mx-auto mt-3 mb-8">
-        <LocationReviews
-          reviews={reviews}
-          initialCount={4}
-          mode="preview"
-        />
+        <LocationReviews reviews={reviews} initialCount={4} mode="preview" />
       </div>
 
-      <BookingFooter content={content} locale={locale} />
+      <BookingFooterIsland
+        content={content}
+        locale={locale}
+        priceFromString={priceFromString}
+        tBookNow={b("bookNow")}
+        tBookOnOthers={b("bookOnOthers")}
+        tBookVilla={b("bookVilla")}
+        blockedDates={blockedDates}
+        checkoutBlockedDates={checkoutBlockedDates}
+      />
     </>
   )
 }
