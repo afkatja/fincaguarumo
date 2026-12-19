@@ -38,6 +38,9 @@ export interface CoreBookingData {
   pricingRules: PricingRule[]
   totalPrice: number
   currency: string
+  // availability (server-fetched)
+  blockedDates: (Date | string)[]
+  checkoutBlockedDates: (Date | string)[]
 }
 
 export interface CoreBookingState {
@@ -76,6 +79,8 @@ const initialCoreData: CoreBookingData = {
   pricingRules: [],
   totalPrice: 0,
   currency: "USD",
+  blockedDates: [],
+  checkoutBlockedDates: [],
 }
 
 const initialCoreState: CoreBookingState = {
@@ -109,6 +114,8 @@ type BookingCoreContextValue = {
     notes?: string
     source?: "page" | "external"
   }) => void
+  setBlockedDates: (dates: (Date | string)[]) => void
+  setCheckoutBlockedDates: (dates: (Date | string)[]) => void
   resetAll: () => void
   persistToStorage: () => void
 }
@@ -123,6 +130,8 @@ const BookingCoreContext = createContext<BookingCoreContextValue>({
   setPricing: () => {},
   setLocale: () => {},
   setMeta: () => {},
+  setBlockedDates: () => {},
+  setCheckoutBlockedDates: () => {},
   resetAll: () => {},
   persistToStorage: () => {},
 })
@@ -187,6 +196,55 @@ export function clearCoreBookingDataFromLocalStorage() {
   localStorage.removeItem(STORAGE_KEY)
 }
 
+// Separate localStorage keys for availability data that is not user state.
+// These must persist across dialog open/close cycles and page reloads.
+const BLOCKED_DATES_STORAGE_KEY = "bookingBlockedDates"
+const CHECKOUT_BLOCKED_DATES_STORAGE_KEY = "bookingCheckoutBlockedDates"
+
+function parseBlockedDatesArray(value: unknown): (Date | string)[] | null {
+  if (!Array.isArray(value)) return null
+  return value.map(d =>
+    typeof d === "string" && !isNaN(Date.parse(d)) ? new Date(d) : d,
+  )
+}
+
+export function saveBlockedDatesToLocalStorage(
+  dates: (Date | string)[],
+): void {
+  if (typeof window === "undefined") return
+  localStorage.setItem(BLOCKED_DATES_STORAGE_KEY, JSON.stringify(dates))
+}
+
+export function loadBlockedDatesFromLocalStorage(): (Date | string)[] | null {
+  if (typeof window === "undefined") return null
+  const stored = localStorage.getItem(BLOCKED_DATES_STORAGE_KEY)
+  if (!stored) return null
+  try {
+    return parseBlockedDatesArray(JSON.parse(stored))
+  } catch {
+    return null
+  }
+}
+
+export function saveCheckoutBlockedDatesToLocalStorage(
+  dates: (Date | string)[],
+): void {
+  if (typeof window === "undefined") return
+  localStorage.setItem(CHECKOUT_BLOCKED_DATES_STORAGE_KEY, JSON.stringify(dates))
+}
+
+export function loadCheckoutBlockedDatesFromLocalStorage(): (Date | string)[] |
+  null {
+  if (typeof window === "undefined") return null
+  const stored = localStorage.getItem(CHECKOUT_BLOCKED_DATES_STORAGE_KEY)
+  if (!stored) return null
+  try {
+    return parseBlockedDatesArray(JSON.parse(stored))
+  } catch {
+    return null
+  }
+}
+
 export const BookingCoreProvider = ({
   children,
 }: {
@@ -194,8 +252,17 @@ export const BookingCoreProvider = ({
 }) => {
   const [state, setState] = useState<CoreBookingState>(() => {
     const stored = loadCoreBookingDataFromLocalStorage()
+    const blockedDates =
+      loadBlockedDatesFromLocalStorage() ?? (stored?.blockedDates ?? [])
+    const checkoutBlockedDates =
+      loadCheckoutBlockedDatesFromLocalStorage() ??
+      (stored?.checkoutBlockedDates ?? [])
     return {
-      data: stored || initialCoreData,
+      data: {
+        ...(stored || initialCoreData),
+        blockedDates,
+        checkoutBlockedDates,
+      },
       isLoading: false,
       validationStatus: {
         dates: false,
@@ -355,17 +422,35 @@ export const BookingCoreProvider = ({
     [patchData, state.data.coupon, state.data.notes, state.data.source],
   )
 
+  const setBlockedDates: BookingCoreContextValue["setBlockedDates"] =
+    useCallback(dates => {
+      patchData({ blockedDates: dates })
+      saveBlockedDatesToLocalStorage(dates)
+    }, [patchData])
+
+  const setCheckoutBlockedDates: BookingCoreContextValue["setCheckoutBlockedDates"] =
+    useCallback(dates => {
+      patchData({ checkoutBlockedDates: dates })
+      saveCheckoutBlockedDatesToLocalStorage(dates)
+    }, [patchData])
+
   const resetAll = useCallback(() => {
     clearCoreBookingDataFromLocalStorage()
-    setState({
-      data: initialCoreData,
+    setState(prev => ({
+      data: {
+        ...initialCoreData,
+        // blockedDates/checkoutBlockedDates are availability data, not user state;
+        // preserve them across dialog open/close cycles.
+        blockedDates: prev.data.blockedDates,
+        checkoutBlockedDates: prev.data.checkoutBlockedDates,
+      },
       isLoading: false,
       validationStatus: {
         dates: false,
         guests: false,
         customer: false,
       },
-    })
+    }))
   }, [])
 
   const persistToStorage = useCallback(() => {
@@ -385,6 +470,8 @@ export const BookingCoreProvider = ({
       setPricing,
       setLocale,
       setMeta,
+      setBlockedDates,
+      setCheckoutBlockedDates,
       resetAll,
       persistToStorage,
     }),
@@ -398,6 +485,8 @@ export const BookingCoreProvider = ({
       setPricing,
       setLocale,
       setMeta,
+      setBlockedDates,
+      setCheckoutBlockedDates,
       resetAll,
       persistToStorage,
     ],
