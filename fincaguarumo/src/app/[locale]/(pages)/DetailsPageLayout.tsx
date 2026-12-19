@@ -1,6 +1,6 @@
 "use client"
 
-import BookingDialog from "./BookingDialog"
+import BookingDialog from "../../../components/booking/BookingDialog"
 
 import Icon from "@/components/Icon"
 import { TTour } from "./tours/data"
