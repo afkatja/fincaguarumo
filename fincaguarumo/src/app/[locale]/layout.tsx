@@ -67,7 +67,7 @@ export default async function Layout({
   params,
 }: Readonly<{
   children: React.ReactNode
-  params?: any
+  params?: Promise<Record<string, string>>
 }>) {
   const { locale = "en" } = (await params) || {}
   if (!i18n.languages.map(lang => lang.id).includes(locale)) return null

@@ -40,6 +40,13 @@ export async function Post({
           className="tldr text-sm italic border-b border-zinc-300 p-4"
         />
       ) : null}
+      {title ? (
+        <Title
+          title={title}
+          Heading="h1"
+          titleClassName="text-3xl font-bold my-5"
+        />
+      ) : null}
       {body ? <RichText body={body} /> : null}
       {faq && faq?.length > 0 ? (
         <div
