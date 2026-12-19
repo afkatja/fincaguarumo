@@ -23,7 +23,9 @@ import Header from "../../components/header"
 import { cn } from "../../lib/utils"
 
 import dynamic from "next/dynamic"
-const BookingDialog = dynamic(() => import("./(pages)/BookingDialog"))
+const BookingDialog = dynamic(
+  () => import("../../components/booking/BookingDialog"),
+)
 
 export { generateMetadata }
 

@@ -8,11 +8,16 @@ import {
 } from "@/components/ui/dialog"
 import { RemoveScroll } from "react-remove-scroll"
 import dynamic from "next/dynamic"
-const ProgressiveBookingForm = dynamic(() => import("@/components/booking/ProgressiveBookingForm"))
-import Payment from "../[locale]/(pages)/(payment)/Payment"
-import { useBookingCore } from "./BookingCoreProvider"
-import { useDialog } from "./DialogProvider"
-import { bookingEventBus, BookingEvent } from "./BookingEventBus"
+const ProgressiveBookingForm = dynamic(
+  () => import("@/components/booking/ProgressiveBookingForm"),
+)
+import Payment from "../../app/[locale]/(pages)/(payment)/Payment"
+import { useBookingCore } from "../../app/providers/BookingCoreProvider"
+import { useDialog } from "../../app/providers/DialogProvider"
+import {
+  bookingEventBus,
+  BookingEvent,
+} from "../../app/providers/BookingEventBus"
 import { createCheckoutSession } from "@/app/actions/checkout"
 import type { SerializedBookingData } from "@/types"
 
@@ -28,6 +33,7 @@ const BookingDialogContent = ({
   const [paymentStep, setPaymentStep] = useState(false)
   const [clientSecret, setClientSecret] = useState<string | null>(null)
   const { state } = useBookingCore()
+  const { blockedDates, checkoutBlockedDates } = state.data
   const scrollableRef = useRef<HTMLDivElement>(null)
   const { closeBookingDialog } = useDialog()
 
@@ -51,7 +57,7 @@ const BookingDialogContent = ({
   const handleSubmit = async () => {
     try {
       const serialized: SerializedBookingData = {
-        source: (state.data.source === "page" ? "page" : null),
+        source: state.data.source === "page" ? "page" : null,
         customerDetails: state.data.customerDetails,
         bookingDetails: {
           type: state.data.bookingType!,
@@ -102,6 +108,8 @@ const BookingDialogContent = ({
             }}
             locale={locale}
             onSubmit={handleSubmit}
+            blockedDates={blockedDates}
+            checkoutBlockedDates={checkoutBlockedDates}
           />
         ) : (
           <Payment clientSecret={clientSecret!} />
