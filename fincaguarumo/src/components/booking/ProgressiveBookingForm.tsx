@@ -7,7 +7,7 @@ import VillaPriceCalculation from "@/components/VillaPriceCalculation"
 import TourPriceCalculation from "@/components/TourPriceCalculation"
 import Input from "@/components/Input"
 import PhoneInput from "@/components/PhoneInput"
-import BookingCalendar from "@/components/BookingCalendar"
+import BookingCalendarIsland from "@/components/booking/BookingCalendarIsland"
 import DatePicker from "@/components/DatePicker"
 import SelectGuestsOptions from "@/app/[locale]/(pages)/(payment)/SelectGuestsOptions"
 import { getInternationalizedValue } from "@/lib/utils"
@@ -31,6 +31,8 @@ interface ProgressiveBookingFormProps {
   onCancel: () => void
   locale: string
   className?: string
+  blockedDates?: (Date | string)[]
+  checkoutBlockedDates?: (Date | string)[]
 }
 
 export default function ProgressiveBookingForm({
@@ -38,11 +40,13 @@ export default function ProgressiveBookingForm({
   onCancel,
   locale,
   className = "",
+  blockedDates,
+  checkoutBlockedDates,
 }: ProgressiveBookingFormProps) {
   const [currentStep, setCurrentStep] = useState<BookingStep>("dates")
   const [dateError, setDateError] = useState("")
   const [calendarLoading, setCalendarLoading] = useState(false)
-  const [blockedDates, setBlockedDates] = useState<(Date | string)[]>([])
+  // const [blockedDates, setBlockedDates] = useState<(Date | string)[]>([])
   const [isDatePickerOpen, setIsDatePickerOpen] = useState(false)
   const [isStepValid, setIsStepValid] = useState<Record<BookingStep, boolean>>({
     dates: false,
@@ -61,6 +65,8 @@ export default function ProgressiveBookingForm({
     setPricing,
     persistToStorage,
   } = useBookingCore()
+  const providerBlockedDates = state.data.blockedDates
+  const providerCheckoutBlockedDates = state.data.checkoutBlockedDates
   const { pricingRules } = useVillaBooking()
   const { dialogData: dialog } = useDialog()
   const t = useTranslations("booking")
@@ -323,19 +329,20 @@ export default function ProgressiveBookingForm({
     if (bookingType === BOOKING_TYPE.villa) {
       return (
         <div className="space-y-4">
-          <BookingCalendar
-            onBlockedDatesChange={setBlockedDates}
+          <BookingCalendarIsland
+            locale={locale}
             onLoadingChange={setCalendarLoading}
             selectedDates={{
               checkIn: state.data.dates.checkIn || undefined,
               checkOut: state.data.dates.checkOut || undefined,
             }}
-            onSelectDate={(date, type) => {
+            onSelectDate={(date: Date, type: string) => {
               setDateError("")
               if (type === "check-in") {
                 const checkInDate = new Date(date)
                 const checkOutDate = new Date(date)
-                checkOutDate.setDate(checkOutDate.getDate() + 1)
+                checkOutDate.setDate(checkInDate.getDate() + 1)
+
                 setDates({
                   date,
                   checkIn: checkInDate,
@@ -372,12 +379,10 @@ export default function ProgressiveBookingForm({
                 })
               }
             }}
-            labels={{
-              checkinDate: t("checkinDate", { defaultValue: "Check-in date" }),
-              checkoutDate: t("checkoutDate", {
-                defaultValue: "Check-out date",
-              }),
-            }}
+            blockedDates={blockedDates ?? providerBlockedDates}
+            checkoutBlockedDates={
+              checkoutBlockedDates ?? providerCheckoutBlockedDates
+            }
             error={dateError}
           />
 

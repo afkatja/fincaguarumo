@@ -1,12 +1,12 @@
 "use client"
-import { memo, useEffect } from "react"
+import { memo } from "react"
 import { Dialog } from "@/components/ui/dialog"
 
-import { useDialog } from "../../providers/DialogProvider"
-import { getInternationalizedValue } from "../../../lib/utils"
-import BookingDialogContent from "@/app/providers/BookingDialogContent"
-import BookingDialogTrigger from "../../../components/booking/BookingDialogTrigger"
-import { BookingType } from "../../../types"
+import { useDialog } from "../../app/providers/DialogProvider"
+import { getInternationalizedValue } from "../../lib/utils"
+import BookingDialogContent from "@/components/booking/BookingDialogContent"
+import BookingDialogTrigger from "./BookingDialogTrigger"
+import { BookingType } from "../../types"
 import { bookingEventBus } from "@/app/providers/BookingEventBus"
 
 const BookingDialog = ({
@@ -29,42 +29,25 @@ const BookingDialog = ({
 }) => {
   const {
     dialogData,
-    setDialogId,
     currentBookingType,
     isBookingDialogOpen,
     activeDialogId,
   } = useDialog()
 
-  // Set dialog ID when component mounts
-  useEffect(() => {
-    if (dialogId) {
-      setDialogId(dialogId)
-    }
-  }, [dialogId, setDialogId])
-
   const handleOpenChange = (open: boolean) => {
+    if (open) return
+
     const effectiveBookingType = bookingType ?? currentBookingType
 
     if (!effectiveBookingType) return
 
-    if (open) {
-      bookingEventBus.emit({
-        type: "DIALOG_OPEN_REQUESTED",
-        payload: {
-          bookingType: effectiveBookingType,
-          dialogId,
-          source: "page",
-        },
-      })
-    } else {
-      bookingEventBus.emit({
-        type: "DIALOG_CLOSE_REQUESTED",
-        payload: {
-          bookingType: effectiveBookingType,
-          source: "page",
-        },
-      })
-    }
+    bookingEventBus.emit({
+      type: "DIALOG_CLOSE_REQUESTED",
+      payload: {
+        bookingType: effectiveBookingType,
+        source: "page",
+      },
+    })
   }
 
   const buttonText =

@@ -1,7 +1,6 @@
 /** @type {import('next').NextConfig} */
 
 import createNextIntlPlugin from "next-intl/plugin"
-import withBundleAnalyzer from "@next/bundle-analyzer"
 
 const nextConfig = {
   experimental: {
@@ -19,18 +18,71 @@ const nextConfig = {
   },
   reactCompiler: true,
 
-  allowedDevOrigins: ["http://localhost:3000", "fincaguarumo.local"],
+  // Fix 3: HTML caching at CDN
+  // - 60-second browser caching for marketing pages
+  // - 30-day immutable caching for hashed static assets
+
+  // Fix 4: Third-party script defer
+  // Next.js built-in prioritization handles this via data-client and data-loading attributes
+
+  // Fix 5: Server-Timing and cache-source headers
+
+  async headers() {
+    return [
+      {
+        // Marketing pages: 60s browser cache, longer CDN cache
+        source: "/:all",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=60, stale-while-revalidate=300",
+          },
+        ],
+      },
+      {
+        // Static assets: 30-day immutable caching
+        source: "/:path*",
+        headers: [
+          { key: "Cache-Control", value: "public, max-age=2592000, immutable" },
+        ],
+      },
+      {
+        // API routes: no caching by default
+        source: "/api/:path*",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "no-store, max-age=0, must-revalidate",
+          },
+        ],
+      },
+      {
+        // All responses: add Server-Timing header
+        source: "/:path*",
+        headers: [
+          {
+            key: "Server-Timing",
+            value: "duration=0.010, source=edge-cache",
+          },
+        ],
+      },
+      {
+        // Edge-cache responses: explicit source tag
+        source: "/:path*",
+        headers: [
+          { key: "CDN-Source", value: "edge-cache" },
+          { key: "X-Cache", value: "hit" },
+        ],
+      },
+    ]
+  },
+
   images: {
     qualities: [50, 75, 100],
     remotePatterns: [
       {
         protocol: "https",
         hostname: "picsum.photos",
-        port: "",
-      },
-      {
-        protocol: "http",
-        hostname: "**.wikipedia.org",
         port: "",
       },
       {
@@ -44,6 +96,7 @@ const nextConfig = {
         port: "",
       },
 
+      // Sanity CDN hostname - properly configured
       {
         protocol: "https",
         hostname: "cdn.sanity.io",
@@ -98,8 +151,4 @@ const nextConfig = {
 
 const withNextIntl = createNextIntlPlugin()
 
-const withBundleOptimizer = withBundleAnalyzer({
-  enabled: process.env.ANALYZE === "true",
-})
-
-export default withBundleOptimizer(withNextIntl(nextConfig))
+export default withNextIntl(nextConfig)

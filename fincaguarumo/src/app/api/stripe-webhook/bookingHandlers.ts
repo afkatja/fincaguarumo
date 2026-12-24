@@ -132,19 +132,45 @@ export async function saveBookingToSupabase(
   customerDetails: CustomerDetails,
   bookingDetails: BookingDetails,
   sessionId: string,
-): Promise<{ success: boolean; data?: any; error?: string }> {
+): Promise<{
+  success: boolean
+  data?: any
+  error?: string
+  alreadyExisted?: boolean
+}> {
   try {
+    // For tours, checkIn/checkOut are not provided — use the single `date` for both
+    const checkIn =
+      bookingDetails.checkIn && !isNaN(bookingDetails.checkIn.getTime())
+        ? bookingDetails.checkIn
+        : bookingDetails.date
+    const checkOut =
+      bookingDetails.checkOut && !isNaN(bookingDetails.checkOut.getTime())
+        ? bookingDetails.checkOut
+        : bookingDetails.date
+
+    const supabaseAdmin = createSupabaseAdmin()
+
+    // Idempotency: check if booking already exists for this session uid
+    const { data: existing } = await supabaseAdmin
+      .from("bookings")
+      .select("uid")
+      .eq("uid", sessionId)
+      .single()
+
+    if (existing) {
+      return { success: true, alreadyExisted: true }
+    }
+
     const result = await withRetries(
       () =>
         withDatabaseMonitoring("insert", "bookings", async () => {
-          const supabaseAdmin = createSupabaseAdmin()
-
           const { data: bookingData, error: bookingError } = await supabaseAdmin
             .from("bookings")
             .upsert(
               {
-                check_in: bookingDetails.checkIn!.toISOString(),
-                check_out: bookingDetails.checkOut!.toISOString(),
+                check_in: checkIn.toISOString(),
+                check_out: checkOut.toISOString(),
                 guest_name: customerDetails.name,
                 email: customerDetails.email,
                 phone: customerDetails.phoneNumber,
@@ -176,7 +202,7 @@ export async function saveBookingToSupabase(
 
     if (result.success) {
       console.log("Booking saved to Supabase successfully")
-      return { success: true, data: result.data }
+      return { success: true, data: result.data, alreadyExisted: false }
     } else {
       return {
         success: false,

@@ -184,6 +184,8 @@ describe("ProgressiveBookingForm", () => {
           baseUnitPrice: bookingType === "villa" ? 200 : 150,
           totalPrice: bookingType === "villa" ? 400 : 150,
           currency: "USD",
+          blockedDates: [],
+          checkoutBlockedDates: [],
         },
         loading: false,
       },
@@ -195,6 +197,8 @@ describe("ProgressiveBookingForm", () => {
       setPricing: jest.fn(),
       setLocale: jest.fn(),
       setMeta: jest.fn(),
+      setBlockedDates: jest.fn(),
+      setCheckoutBlockedDates: jest.fn(),
       resetAll: jest.fn(),
       persistToStorage: jest.fn(),
     })

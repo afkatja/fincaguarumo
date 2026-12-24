@@ -1,14 +1,32 @@
-import { ReviewsProvider } from "@/app/providers/ReviewsProvider"
+import { TReview } from "@/types"
 import GuestLikesSummary from "@/components/GuestLikesSummary"
 import { LocationReviews } from "@/components/LocationReviews"
 
-const ClientPage = () => {
+const ClientPage = async ({
+  reviews,
+  hasMore,
+  nextPageToken,
+  locationId,
+}: {
+  reviews: TReview[]
+  hasMore: boolean
+  nextPageToken?: string
+  locationId?: string
+}) => {
   return (
-    <ReviewsProvider locationId={process.env.NEXT_PUBLIC_GBP_LOCATION_ID} pageSize={8}>
-      <GuestLikesSummary />
-
-      <LocationReviews initialCount={8} showMoreLink={true} mode="infinite" />
-    </ReviewsProvider>
+    <>
+      <GuestLikesSummary reviews={reviews} />
+      <LocationReviews
+        reviews={reviews}
+        initialCount={8}
+        showMoreLink={true}
+        mode="infinite"
+        hasMore={hasMore}
+        nextPageToken={nextPageToken}
+        locationId={locationId}
+        pageSize={8}
+      />
+    </>
   )
 }
 

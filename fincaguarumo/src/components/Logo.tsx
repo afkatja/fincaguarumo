@@ -15,6 +15,7 @@ const Logo = () => {
           className="h-full max-h-25 w-auto"
           width={100}
           height={100}
+          loading="eager"
         />
       </Link>
     )

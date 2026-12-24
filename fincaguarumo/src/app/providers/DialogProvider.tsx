@@ -1,6 +1,6 @@
 "use client"
 
-import React, { createContext, useContext, useState, useEffect } from "react"
+import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from "react"
 import useSWR from "swr"
 import { clientSideFetch } from "../../sanity/lib/clientSide"
 import { DIALOG_QUERY } from "../../sanity/lib/queries"
@@ -11,7 +11,6 @@ import { bookingEventBus, BookingEvent } from "./BookingEventBus"
 
 interface DialogContextType {
   dialogData: IDialog | null
-  setDialogId: (id: string | null) => void
   isLoading: boolean
   closeBookingDialog: () => void
   isBookingDialogOpen: boolean
@@ -21,7 +20,6 @@ interface DialogContextType {
 
 const DialogContext = createContext<DialogContextType>({
   dialogData: null,
-  setDialogId: () => {},
   isLoading: false,
   closeBookingDialog: () => {},
   isBookingDialogOpen: false,
@@ -32,7 +30,6 @@ const DialogContext = createContext<DialogContextType>({
 export const useDialog = () => useContext(DialogContext)
 
 export const DialogProvider = ({ children }: { children: React.ReactNode }) => {
-  const [dialogId, setDialogId] = useState<string | null>(null)
   const [isBookingDialogOpen, setIsBookingDialogOpen] = useState(false)
   const [activeDialogId, setActiveDialogId] = useState<string | null>(null)
   const [currentBookingType, setCurrentBookingType] =
@@ -68,13 +65,13 @@ export const DialogProvider = ({ children }: { children: React.ReactNode }) => {
     cancel: [{ _key: "cancel", value: "Cancel" }],
   })
 
-  const closeBookingDialog = () => {
+  const closeBookingDialog = useCallback(() => {
     setIsBookingDialogOpen(false)
     setActiveDialogId(null)
     // reset everything and clear localStorage
     resetAll()
     clearCoreBookingDataFromLocalStorage()
-  }
+  }, [resetAll])
 
   // Listen for booking events instead of directly calling providers
   useEffect(() => {
@@ -97,18 +94,27 @@ export const DialogProvider = ({ children }: { children: React.ReactNode }) => {
   // Use fallback data when there's an error
   const finalDialogData = error ? getFallbackDialogData() : dialogData
 
+  const contextValue = useMemo(
+    () => ({
+      dialogData: finalDialogData,
+      isLoading,
+      closeBookingDialog,
+      isBookingDialogOpen,
+      currentBookingType,
+      activeDialogId,
+    }),
+    [
+      finalDialogData,
+      isLoading,
+      closeBookingDialog,
+      isBookingDialogOpen,
+      currentBookingType,
+      activeDialogId,
+    ],
+  )
+
   return (
-    <DialogContext.Provider
-      value={{
-        dialogData: finalDialogData,
-        setDialogId,
-        isLoading,
-        closeBookingDialog,
-        isBookingDialogOpen,
-        currentBookingType,
-        activeDialogId,
-      }}
-    >
+    <DialogContext.Provider value={contextValue}>
       {children}
     </DialogContext.Provider>
   )

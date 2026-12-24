@@ -1,5 +1,5 @@
 "use client"
-import React, { Suspense, useEffect, useState } from "react"
+import React, { Suspense, useEffect, useMemo, useRef, useState } from "react"
 import { useStripe } from "@stripe/react-stripe-js"
 import { useTranslations } from "next-intl"
 
@@ -9,7 +9,8 @@ import Loading from "../loading"
 import { useParams, useSearchParams } from "next/navigation"
 import { createNavigation } from "next-intl/navigation"
 import AddToCalendar from "@/components/AddToCalendar"
-import { useBookingCore } from "../../../providers/BookingCoreProvider"
+import { useBookingCore, clearCoreBookingDataFromLocalStorage } from "../../../providers/BookingCoreProvider"
+import { parsePropertyDate } from "../../../../lib/dateUtils"
 
 const { Success, Info, Error } = icons
 
@@ -33,8 +34,8 @@ export default function CompletePage() {
 
   const { state } = useBookingCore()
 
-  // Get combined booking data based on booking type
-  const bookingData: any = state.data || {
+  // Booking data persisted in localStorage (may be stale after a Stripe redirect)
+  const localBookingData: any = state.data || {
     title: "",
     description: "",
     location: "",
@@ -42,11 +43,39 @@ export default function CompletePage() {
 
   const [status, setStatus] = useState<string | null>(null)
   const [isLoading, setIsLoading] = useState(true)
+  const confirmedSessionId = useRef<string | null>(null)
 
   const [paymentIntent, setPaymentIntent] = useState<
     Record<string, any> | null | undefined
   >(null)
   const [session, setSession] = useState<any>(null)
+
+  // Authoritative booking data from the Stripe session metadata (what was actually paid).
+  // Overrides localStorage once the session loads so the page shows the paid booking.
+  const bookingData: any = useMemo(() => {
+    const base = localBookingData
+    if (!session?.metadata) return base
+    const m = session.metadata
+    return {
+      ...base,
+      bookingDetails: {
+        title: m.title || "",
+        description: m.description || "",
+        location: m.location || "",
+      },
+      dates: {
+        date: m.date ? parsePropertyDate(m.date) : null,
+        checkIn: m.checkIn ? parsePropertyDate(m.checkIn) : null,
+        checkOut: m.checkOut ? parsePropertyDate(m.checkOut) : null,
+      },
+      guests: Number(m.guests) || 1,
+      customerDetails: {
+        name: m.customerName || "",
+        email: m.customerEmail || "",
+        phoneNumber: m.customerPhone || "",
+      },
+    }
+  }, [session?.metadata, localBookingData])
 
   const STATUS_CONTENT_MAP: Record<
     string,
@@ -140,6 +169,47 @@ export default function CompletePage() {
     }
   }, [searchParams, stripe, paymentIntent, session])
 
+  // Stripe metadata is the single source of truth for what was actually paid.
+  // Once a successful session is loaded, clear the stale localStorage booking data
+  // for privacy (it is only needed as a pre-redirect fallback).
+  useEffect(() => {
+    const isSuccessful = status === Status.Success || status === Status.Complete
+    if (isSuccessful && session) {
+      clearCoreBookingDataFromLocalStorage()
+    }
+  }, [session, status])
+
+  // Persist the booking once a successful Stripe session is confirmed.
+  // The Stripe webhook is the canonical path, but this guarantees the
+  // booking is saved and the confirmation email is sent even when the
+  // webhook endpoint is not registered in the Stripe Dashboard.
+  useEffect(() => {
+    const isSuccessful = status === Status.Success || status === Status.Complete
+    if (
+      isSuccessful &&
+      session &&
+      confirmedSessionId.current !== session.id
+    ) {
+      confirmedSessionId.current = session.id
+      fetch("/api/booking/confirm", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ session_id: session.id }),
+      })
+        .then(async (res) => {
+          const data = await res.json()
+          if (!res.ok) {
+            console.error("Booking confirmation failed:", data)
+          } else {
+            console.log("Booking confirmed:", data)
+          }
+        })
+        .catch((err) => {
+          console.error("Failed to confirm booking:", err)
+        })
+    }
+  }, [session, status])
+
   useEffect(() => {
     const clientSecret = searchParams.get("payment_intent_client_secret")
     const sessionId = searchParams.get("session_id")
@@ -203,8 +273,8 @@ export default function CompletePage() {
             status
               ? t("paidAmount", {
                   amount:
-                    (paymentIntent?.amount || (session?.amount_total as number)) /
-                    100,
+                    (paymentIntent?.amount ||
+                      (session?.amount_total as number)) / 100,
                   title: getBookingTitle(),
                   location: getBookingLocation(),
                 })
@@ -223,8 +293,7 @@ export default function CompletePage() {
                     title: getBookingTitle(),
                     guests: bookingData.guests,
                     date: new Date(
-                      bookingData.dates?.checkIn ??
-                        bookingData.bookingDetails?.date,
+                      bookingData.dates?.checkIn ?? bookingData.dates?.date,
                     ).toLocaleDateString(locale, {
                       year: "numeric",
                       month: "long",
@@ -237,9 +306,7 @@ export default function CompletePage() {
               {status === Status.PaymentError && (
                 <p>{t("paymentNotSuccessful")}</p>
               )}
-              {status === Status.Error && (
-                <p>{t("somethingWentWrong")}</p>
-              )}
+              {status === Status.Error && <p>{t("somethingWentWrong")}</p>}
             </div>
 
             <div className="mt-4">

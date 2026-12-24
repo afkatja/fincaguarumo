@@ -1,11 +1,12 @@
-import Link from "next/link"
 import { getTranslations } from "next-intl/server"
 import { POST_QUERY_RESULT } from "../../../../../sanity.types"
-import Icon from "../../../../components/Icon"
 import Breadcrumbs from "../../../../components/Breadcrumbs"
 import Title from "../../../../components/Title"
 import RichText from "../../../../components/RichText"
-import FAQ from "../../../../components/FAQ"
+import Link from "next/link"
+import Icon from "../../../../components/Icon"
+import dynamic from "next/dynamic"
+const FAQ = dynamic(() => import("../../../../components/FAQ"))
 
 /**
  * Render a post page using PagesLayout, optionally including breadcrumbs and the post body.
@@ -37,6 +38,13 @@ export async function Post({
         <RichText
           body={tldr}
           className="tldr text-sm italic border-b border-zinc-300 p-4"
+        />
+      ) : null}
+      {title ? (
+        <Title
+          title={title}
+          Heading="h1"
+          titleClassName="text-3xl font-bold my-5"
         />
       ) : null}
       {body ? <RichText body={body} /> : null}

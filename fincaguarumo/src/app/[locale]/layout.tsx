@@ -22,7 +22,10 @@ import { i18n } from "../../../languages"
 import Header from "../../components/header"
 import { cn } from "../../lib/utils"
 
-import BookingDialog from "./(pages)/BookingDialog"
+import dynamic from "next/dynamic"
+const BookingDialog = dynamic(
+  () => import("../../components/booking/BookingDialog"),
+)
 
 export { generateMetadata }
 
@@ -66,7 +69,7 @@ export default async function Layout({
   params,
 }: Readonly<{
   children: React.ReactNode
-  params?: any
+  params?: Promise<Record<string, string>>
 }>) {
   const { locale = "en" } = (await params) || {}
   if (!i18n.languages.map(lang => lang.id).includes(locale)) return null
@@ -75,6 +78,19 @@ export default async function Layout({
 
   return (
     <html lang={locale} data-scroll-behavior="smooth" suppressHydrationWarning>
+      <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `
+      try {
+        if (localStorage.getItem('videoPlayed') === 'true') {
+          document.documentElement.dataset.videoPlayed = 'true';
+        }
+      } catch {}
+    `,
+          }}
+        />
+      </head>
       <body
         className={cn(
           locale === "ru"

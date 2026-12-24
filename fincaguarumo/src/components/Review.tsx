@@ -8,20 +8,8 @@ import { normalizeRatingTo5Stars } from "../lib/ratingUtils"
 import { useTranslations } from "next-intl"
 
 import { containsPlace } from "../lib/villa-json-ld"
+import { platformIcons, starIcons } from "@/lib/reviewIcons"
 import { Button } from "./ui/button"
-
-export const platformIcons = {
-  google: "https://cdn.trustindex.io/assets/platform/Google/icon.svg",
-  airbnb:
-    "https://cdn.freebiesupply.com/logos/large/2x/airbnb-2-logo-png-transparent.png",
-  booking:
-    "https://upload.wikimedia.org/wikipedia/commons/6/6b/Booking.com_Icon_2022.svg",
-}
-
-export const starIcons = {
-  filled: "https://cdn.trustindex.io/assets/platform/Google/star/f.svg",
-  empty: "https://cdn.trustindex.io/assets/platform/Google/star/e.svg",
-}
 
 // Default user icons
 export const defaultUserIcon = {
@@ -180,7 +168,7 @@ const Review = ({ review }: { review: TReview }) => {
         />
       </div>
       <div
-        className="flex items-center my-4"
+        className="flex items-center my-4 stars"
         aria-label={`Rating: ${normalizedRating} out of 5`}
         itemProp="reviewRating"
         itemScope

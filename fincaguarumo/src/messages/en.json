@@ -84,7 +84,8 @@
     "paidAmount": "You paid $ {amount} for {title} at {location}",
     "bookingConfirmed": "Your booking of the {title} for {guests} guests on {date} has succeeded. An email with the confirmation has been sent to {email}.",
     "paymentNotSuccessful": "Your payment was not successful. Please try again.",
-    "somethingWentWrong": "Something went wrong. Please try again."
+    "somethingWentWrong": "Something went wrong. Please try again.",
+    "paymentErrorMsg": "Your booking was not successful. Please try again later."
   },
   "page": {
     "moreFAQ": "More FAQ",

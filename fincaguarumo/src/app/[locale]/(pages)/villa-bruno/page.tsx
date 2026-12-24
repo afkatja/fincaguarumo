@@ -3,8 +3,10 @@ import { Metadata } from "next"
 
 import { sanityFetch } from "@/sanity/lib/client"
 import { ACCOMMODATION_QUERY } from "@/sanity/lib/queries"
+import { fetchAvailability } from "@/lib/availability"
 import Layout from "../pagesLayout"
-import AccommodationClientPage from "./AccommodationClientPage"
+import AccommodationPageComponent from "./AccommodationPage"
+import { loadInitialReviews } from "@/app/reviews/actions"
 import {
   ActivityBlock,
   FAQType,
@@ -436,6 +438,13 @@ const AccommodationPage = async ({
   const whyChoose = (content?.whyChooseVillaBruno ??
     null) as WhyChooseData | null
 
+  const reviewsData = await loadInitialReviews({
+    locationId: process.env.NEXT_PUBLIC_GBP_LOCATION_ID,
+    pageSize: 8,
+  })
+
+  const { blockedDates, checkoutBlockedDates } = await fetchAvailability()
+
   const canonicalUrl = getLocalizedUrl(`/${slug}`, locale)
 
   return (
@@ -448,11 +457,14 @@ const AccommodationPage = async ({
       mainImage={content?.mainImage}
       images={content?.slideshow?.images}
     >
-      <AccommodationClientPage
+      <AccommodationPageComponent
         content={content}
         locale={locale}
         activityBlocks={activityBlocks}
         whyChoose={whyChoose}
+        reviews={reviewsData.reviews}
+        blockedDates={blockedDates as (Date | string)[]}
+        checkoutBlockedDates={checkoutBlockedDates as (Date | string)[]}
       />
 
       <script
