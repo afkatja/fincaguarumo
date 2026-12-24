@@ -11,7 +11,7 @@ import {
 } from "@/components/ui/dialog"
 import { BOOKING_TYPE } from "@/types"
 import { getLowestPrice } from "@/lib/pricingEngine"
-import BookingDialog from "../BookingDialog"
+import BookingDialog from "../../../../components/booking/BookingDialog"
 import { useBookingCore } from "../../../providers/BookingCoreProvider"
 import { cn } from "@/lib/utils"
 import type { AccommodationContent } from "./page"
@@ -84,9 +84,7 @@ export default function BookingFooter({
                 </Button>
               </DialogTrigger>
               <DialogContent className="max-w-125 md:max-w-175 md:w-175">
-                <DialogTitle>
-                  {t("bookVilla") || "Book your stay"}
-                </DialogTitle>
+                <DialogTitle>{t("bookVilla") || "Book your stay"}</DialogTitle>
                 <div className="mt-8">
                   <BookingOptions
                     locale={locale}
