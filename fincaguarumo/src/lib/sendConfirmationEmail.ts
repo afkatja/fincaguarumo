@@ -2,7 +2,7 @@ import { NextResponse } from "next/server"
 import { MailerSend, EmailParams, Sender, Recipient } from "mailersend"
 import { formatForEmail, calculateDuration } from "./dateUtils"
 import { BOOKING_TYPE, BookingData } from "../types"
-import { calculateEffectivePrice } from "./pricingEngine"
+import { calculateEffectivePrice, PricingRule } from "./pricingEngine"
 
 const mailerSend = new MailerSend({
   apiKey: process.env.MAILERSEND_TOKEN || "",
@@ -18,6 +18,81 @@ const safeFormatForEmail = (date: Date | null): string => {
   return formatForEmail(date)
 }
 
+/**
+ * Resolve the currency used for email formatting.
+ * Defaults to USD and normalizes to uppercase. Falls back to USD for anything
+ * that isn't a 3-letter ISO 4217 code so Intl.NumberFormat never throws a
+ * RangeError on an unsupported/invalid currency.
+ */
+export function resolveCurrency(currency: string | undefined): string {
+  if (!currency) return "USD"
+  const normalized = currency.toUpperCase()
+  return /^[A-Z]{3}$/.test(normalized) ? normalized : "USD"
+}
+
+/**
+ * Compute the total price to display in the confirmation email.
+ *
+ * Priority:
+ * 1. The amount actually charged (bookingDetails.totalPrice) — source of truth.
+ * 2. A pricing-engine computation when we know the guest count. The pricing
+ *    engine falls back to a default base price when no rules exist, so this
+ *    never silently returns 0 for a real booking with guests.
+ * 3. Zero only when there is genuinely no data to work with.
+ *
+ * The result is always rounded to 2 decimal places (currency minor unit).
+ */
+export function computeTotalPrice({
+  bookingDetails,
+  pricingRules,
+}: {
+  bookingDetails: BookingData["bookingDetails"]
+  pricingRules: PricingRule[]
+}): number {
+  if (
+    typeof bookingDetails.totalPrice === "number" &&
+    Number.isFinite(bookingDetails.totalPrice) &&
+    bookingDetails.totalPrice > 0
+  ) {
+    return Math.round(bookingDetails.totalPrice * 100) / 100
+  }
+
+  if (
+    typeof bookingDetails.guests === "number" &&
+    Number.isFinite(bookingDetails.guests) &&
+    bookingDetails.guests > 0
+  ) {
+    const duration =
+      bookingDetails.type === BOOKING_TYPE.tour
+        ? 1
+        : calculateDuration(bookingDetails.checkIn, bookingDetails.checkOut)
+
+    const result = calculateEffectivePrice({
+      pricingRules,
+      guests: bookingDetails.guests,
+      duration,
+      checkInDate: bookingDetails.checkIn || bookingDetails.date,
+      bookingType: bookingDetails.type,
+    })
+
+    return Math.round(result.total * 100) / 100
+  }
+
+  return 0
+}
+
+/**
+ * Format a numeric amount as a localized currency string for email display.
+ */
+export function formatTotalPrice(amount: number, currency: string): string {
+  return new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency,
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(amount)
+}
+
 export async function sendConfirmationEmail({
   customerDetails,
   bookingDetails,
@@ -27,45 +102,11 @@ export async function sendConfirmationEmail({
     throw new Error("Missing customer or booking details")
   }
 
-  // Use pricing engine for consistent calculations, fallback to 0 if missing data
-  const rawTotalPrice =
-    bookingDetails.totalPrice ||
-    (bookingDetails.basePrice && bookingDetails.guests && pricingRules
-      ? (() => {
-          const duration =
-            bookingDetails.type === BOOKING_TYPE.tour
-              ? 1
-              : calculateDuration(
-                  bookingDetails.checkIn,
-                  bookingDetails.checkOut,
-                )
+  const currency = resolveCurrency(bookingDetails.currency)
+  const rawTotalPrice = computeTotalPrice({ bookingDetails, pricingRules })
+  const displayTotalPrice = formatTotalPrice(rawTotalPrice, currency)
 
-          const result = calculateEffectivePrice({
-            pricingRules,
-            guests: bookingDetails.guests,
-            duration,
-            checkInDate: bookingDetails.checkIn || bookingDetails.date,
-            bookingType: bookingDetails.type,
-          })
-
-          return Math.round(result.total * 100) / 100
-        })()
-      : 0)
-
-  const currency = bookingDetails.currency || "USD"
-  const displayTotalPrice = new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency,
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(rawTotalPrice)
-
-  // Format phone number with Costa Rica country code if not already present
-  const phoneNumber =
-    customerDetails.phoneNumber &&
-    !customerDetails.phoneNumber.startsWith("+")
-      ? `+506 ${customerDetails.phoneNumber}`
-      : customerDetails.phoneNumber
+  const phoneNumber = customerDetails.phoneNumber
 
   try {
     const getBookingType = () => {
@@ -74,23 +115,24 @@ export async function sendConfirmationEmail({
 
     const getBookingDetails = () => {
       const commonDetails = `
-        <li>Date: ${safeFormatForEmail(bookingDetails.date)}</li>
         <li>Number of Guests: ${bookingDetails.guests}</li>
-        <li>Total Amount: ${displayTotalPrice}</li>      `
+        <li>Total Amount: ${displayTotalPrice}</li>
+      `
 
       if (bookingDetails.type === BOOKING_TYPE.villa) {
         return `
-          <li>Check-in: ${safeFormatForEmail(bookingDetails.checkIn)}</li>
-          <li>Check-out: ${safeFormatForEmail(bookingDetails.checkOut)}</li>
-          ${commonDetails}
-        `
-      }
-
-      return `
-        <li>Tour: ${bookingDetails.title}</li>
-        <li>Location: ${bookingDetails.location}</li>
+        <li>Check-in: ${safeFormatForEmail(bookingDetails.checkIn)}</li>
+        <li>Check-out: ${safeFormatForEmail(bookingDetails.checkOut)}</li>
         ${commonDetails}
-      `
+        `
+      } else {
+        return `
+          <li>Tour: ${bookingDetails.title}</li>
+          <li>Location: ${bookingDetails.location}</li>
+          <li>Date: ${safeFormatForEmail(bookingDetails.date)}</li>
+          ${commonDetails}
+          `
+      }
     }
 
     const customerMsg = {
